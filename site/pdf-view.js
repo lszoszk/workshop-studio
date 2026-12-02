@@ -87,7 +87,9 @@
       const pdf = await (pdfDocs[file] = pdfDocs[file] || lib.getDocument(file).promise);
       await drawPage(pdf, Math.min(page, pdf.numPages), quote, box.querySelector('.pdfview'), box.querySelector('.pdf-note'));
     } catch (e) {
-      box.innerHTML = (head || '') + `<iframe class="pdf" src="${file}#page=${page}" title="The document"></iframe>`;
+      box.innerHTML = head || '';
+      const f = Object.assign(document.createElement('iframe'), { className: 'pdf', title: 'The document', src: file + '#page=' + page });
+      box.append(f);
     }
   }
 

@@ -1,5 +1,3 @@
-**Draft: to be replaced with Jennifer's slides.**
-
 # Five paragraphs for a prompt
 
 Ethan Mollick's questions for delegating work to an AI, as the five paragraphs of the prompt card. Read his two essays: [Management as AI superpower](https://www.oneusefulthing.org/p/management-as-ai-superpower) and [Agency and agents](https://www.oneusefulthing.org/p/agency-and-agents).

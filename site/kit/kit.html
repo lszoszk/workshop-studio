@@ -90,7 +90,7 @@ a { color: var(--red); }
   const CHART_CDN = /<script\b[^>]*\bsrc=["']https?:\/\/[^"']*\bchart(?:\.js|\.umd|\.min)[^"']*["'][^>]*>\s*<\/script>/gi;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const escScript = (s) => s.replace(/<\//g, '<\\/');
-  const inject = (html, head) => { const m = html.match(/<head[^>]*>/i) || html.match(/<html[^>]*>/i); return m ? html.slice(0, m.index + m[0].length) + head + html.slice(m.index + m[0].length) : head + html; };
+  const inject = (html, head) => { const plain = html.replace(/<!--[\s\S]*?-->/g, (c) => ' '.repeat(c.length)); const m = plain.match(/<head[^>]*>/i) || plain.match(/<html[^>]*>/i); return m ? html.slice(0, m.index + m[0].length) + head + html.slice(m.index + m[0].length) : head + html; };
   let doc = '', frame = null;
 
   $('kicker').textContent = 'Garage Research · take-home kit' + (META.country ? ' · ' + META.country : '') + (META.built ? ' · ' + META.built : '');
@@ -163,7 +163,7 @@ a { color: var(--red); }
       const d = ((DATA.library && DATA.library.records) || []).find((x) => x.id === m.symbol || x.symbol === m.symbol);
       window.open(d && d.url ? d.url : 'https://docs.un.org/en/' + m.symbol, '_blank', 'noopener');
     } else if (m.type === 'studio:error') {
-      $('errors').insertAdjacentHTML('beforeend', `<p>The app shows this error: ${esc(m.message)}${m.line ? ' (line ' + m.line + ')' : ''}</p>`);
+      $('errors').insertAdjacentHTML('beforeend', `<p>The app shows this error: ${esc(m.message)}${Number(m.line) ? ' (line ' + Number(m.line) + ')' : ''}</p>`);
     }
   });
 

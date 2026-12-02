@@ -870,7 +870,10 @@ def create_app(cfg: Config | None = None, transport: httpx.AsyncBaseTransport | 
             return refuse(Refusal(404, "No such page on the wall", "not_found"))
         # sandbox = an opaque origin, so a participant's page opened here can never act as this API's origin
         return HTMLResponse(p.read_text(encoding="utf-8"), headers={
-            "Content-Security-Policy": "sandbox allow-scripts", "X-Content-Type-Options": "nosniff",
+            # and, opened by itself, no network either: the same policy the studio puts in front of an app (preview-doc.js)
+            "Content-Security-Policy": "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+                                       "img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; form-action 'none'",
+            "X-Content-Type-Options": "nosniff",
             "Cache-Control": "no-store"})
 
     # ── health ──
@@ -1012,7 +1015,7 @@ It stays on the server and is never shown again, only its last four characters. 
                             e = json.loads(line)
                         except ValueError:
                             continue   # a line cut short by a write in progress
-                        c, sid = e.get("course"), e.get("sid")
+                        c, sid = e.get("course"), e.get("seat") or e.get("sid")   # a seat's reloads are one person
                         if not c or not sid:
                             continue
                         got = seen.setdefault(c, {"visits": set(), "steps": defaultdict(set)})
@@ -1111,7 +1114,10 @@ It stays on the server and is never shown again, only its last four characters. 
                 "budget": s["budget"], "spent": round(s["spent"], 4), "today": round(u.get("cost", 0.0), 4),
                 "requests": u.get("requests", 0), "errors": u.get("errors", 0), "error": (u.get("error") or "")[:160] or None,
                 "model": label_of(u.get("model") or (g and g["model"])) if (u.get("model") or (g and g["model"])) else None,
-                "first": aware(g and g["first"]), "last_ago": ago(g["last"]) if g else None, "act": g and g["act"],
+                # in: the first activity, or the first request when the page sent no activity (?notrack, a blocker)
+                "first": aware((g and g["first"]) or u.get("first")),
+                "last_ago": min([a for a in (ago(g and g["last"]), ago(u.get("last"))) if a is not None], default=None),
+                "act": g and g["act"],
                 "done": sorted(g["done"]) if g else [], "skipped": sorted(g["skipped"]) if g else [],
                 "apps": g["apps"] if g else 0, "fails": g["fails"] if g else 0,
                 "wall": [{"id": i["id"], "title": i.get("title"), "name": i.get("name"), "model": label_of(i.get("model"))}

@@ -28,8 +28,10 @@
       e.preventDefault();
       var h = await sha(f.querySelector('input').value);
       if (h === HASH) {
-        try { localStorage.setItem(KEY, HASH); } catch (err) { /* this visit only */ }
-        location.reload();
+        var kept = false;
+        try { localStorage.setItem(KEY, HASH); kept = localStorage.getItem(KEY) === HASH; } catch (err) { /* blocked */ }
+        if (kept) location.reload();
+        else f.querySelector('.gate-err').textContent = 'This browser blocks site data, so the studio cannot remember the password or your work. Allow site data for this page, or open it in another browser.';
       } else {
         f.querySelector('.gate-err').textContent = 'That is not the password.';
       }

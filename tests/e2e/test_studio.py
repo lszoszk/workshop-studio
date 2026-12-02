@@ -654,7 +654,7 @@ def test_geneva_highlight_examples_fill_the_message_box(base_url, browser, fake_
 
 
 def test_the_cheatsheet_is_in_geneva_only(base_url, browser):
-    """Geneva's footer has Cheatsheet, which opens "Prompting: best practices" from data/cheatsheet.md, marked as a draft
+    """Geneva's footer has Cheatsheet, which opens "Prompting: best practices" from data/cheatsheet.md
     and linking Mollick's two essays; the other courses do not show it."""
     ctx = browser.new_context(viewport={"width": 1440, "height": 900})
     page = ctx.new_page()
@@ -664,7 +664,7 @@ def test_the_cheatsheet_is_in_geneva_only(base_url, browser):
     assert page.inner_text("#drawerTitle") == "Prompting: best practices"
     page.wait_for_selector("#drawerBody .cheatsheet h4", timeout=10000)
     body = page.inner_text("#drawerBody")
-    assert body.startswith("Draft: to be replaced with Jennifer's slides") and "Plan first." in body and "Check before you finish." in body
+    assert not body.startswith("Draft") and "Plan first." in body and "Check before you finish." in body   # the draft line went on 2.12
     hrefs = page.locator("#drawerBody a").evaluate_all("els => els.map(e => e.href)")
     assert "https://www.oneusefulthing.org/p/management-as-ai-superpower" in hrefs and "https://www.oneusefulthing.org/p/agency-and-agents" in hrefs
     page.goto(base_url + "?course=full&via=replay&planpace=1&country=Kenya")
@@ -1518,6 +1518,11 @@ def test_phone_gets_the_handoff_page(base_url, browser):
     assert "#s=K7Q2MA" in page.get_attribute("#handoffMail", "href").replace("%23", "#").replace("%3D", "=")
     assert not page.is_visible(".work")
     assert page.evaluate("() => localStorage.getItem('ws:seat')") is None
+    # Geneva's cards: the link for the laptop keeps the course (Gemini's audit, 2.12.2026: it opened the course "full")
+    page.goto(base_url + "?course=geneva#s=K7Q2MA")
+    page.wait_for_selector("#handoff:not([hidden])")
+    assert "?course=geneva#s=K7Q2MA" in urllib.parse.unquote(page.get_attribute("#handoffMail", "href"))
+    assert page.inner_text("#handoffUrl").endswith("?course=geneva")
     ctx.close()
 
 
@@ -1616,6 +1621,92 @@ def test_edit_mode_changes_only_what_was_asked(base_url, browser, fake_api):
     app_frame(page).get_by_text("Source: UHRI").wait_for(timeout=10000)
     assert "did not fit your app" in page.locator(".retry-note").last.inner_text()
     assert not errors, errors
+    ctx.close()
+
+
+def venice_hrc_app(browser, base_url, reset=True):
+    """Venice, Session 2, the voting app from its recording; returns the context, the page and the app's frame."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = ctx.new_page()
+    page.goto(base_url + "?course=venice&via=replay&planpace=1&country=Kenya" + ("&reset=1" if reset else ""))
+    started(page)
+    page.get_by_role("tab", name="Session 2").click()
+    send(page, "How two States vote at the Human Rights Council", "hrc", 1)
+    return ctx, page, app_data_frame(page)
+
+
+def app_data_frame(page):
+    for _ in range(100):
+        for f in page.frames:
+            try:
+                if f != page.main_frame and f.parent_frame == page.main_frame and not f.is_detached() and f.evaluate("() => !!window.WORKSHOP_DATA"):
+                    return f
+            except Exception:   # a frame replaced while it is asked
+                pass
+        page.wait_for_timeout(100)
+    raise AssertionError("no app frame")
+
+
+def test_an_apps_messages_cannot_put_markup_in_the_studio(base_url, browser):
+    """An app speaks to the studio through postMessage, so a PDF's name and an error's line come from it: neither becomes
+    markup in the studio's page (Gemini's audit, 2.12.2026: an app on the wall could have read the viewer's seat code)."""
+    ctx, page, frame = venice_hrc_app(browser, base_url)
+    bad = '"><img src=x onerror="window.top.__pwned=1">'
+    frame.evaluate("(bad) => parent.postMessage({ type: 'studio:error', message: 'boom', line: bad }, '*')", bad)
+    page.wait_for_selector("#appError:not([hidden])")
+    frame.evaluate("(bad) => parent.postMessage({ type: 'studio:open-source', symbol: 'A/HRC' + bad, page: 2 }, '*')", bad)
+    page.wait_for_selector("#drawer:not([hidden]) .src-head a")
+    page.wait_for_timeout(800)
+    assert page.evaluate("() => window.__pwned") is None
+    assert page.locator("#appError img, #drawerBody img").count() == 0 and "boom" in page.text_content("#appError")
+    href = page.get_attribute("#drawerBody .src-head a", "href")
+    assert href.startswith("files/A_HRC__") and not re.search(r'["<> ]', href)
+    ctx.close()
+
+
+def test_after_two_fixes_a_working_version_is_still_offered(base_url, browser):
+    """Run sheet item 2: an app that still breaks after two fixes offers Start again and Load a working version (Gemini's
+    audit, 2.12.2026: the second was gone); Start again names the button to press, Send."""
+    ctx, page, _ = venice_hrc_app(browser, base_url)
+    page.evaluate("""() => {   // two fixes on top of the first app, as if both had been asked for
+      const k = Object.keys(localStorage).find((x) => x.startsWith('ws:work:') && (JSON.parse(localStorage.getItem(x)).versions || []).length);
+      const w = JSON.parse(localStorage.getItem(k)), v1 = w.versions[0];
+      w.versions.push({ ...v1, n: 2, parent: 1, fix: true }, { ...v1, n: 3, parent: 2, fix: true });
+      w.current = 3;
+      localStorage.setItem(k, JSON.stringify(w));
+    }""")
+    page.goto(base_url + "?course=venice&via=replay&planpace=1&country=Kenya")
+    started(page)
+    page.get_by_role("tab", name="Session 2").click()
+    app_data_frame(page).evaluate("() => setTimeout(() => { throw new Error('boom'); }, 0)")
+    page.wait_for_selector("#appError:not([hidden])")
+    assert "still breaks after two fixes" in page.inner_text("#appError")
+    page.locator("#appError button.recorded").wait_for(timeout=10000)
+    assert page.locator("#appError button.recorded").inner_text() == "Load a working version"
+    page.locator("#appError button", has_text="Start again").click()
+    assert "then press Send" in page.locator(".msg.note").last.inner_text()
+    ctx.close()
+
+
+def test_the_network_ban_cannot_hide_in_a_comment(base_url, browser):
+    """The Content-Security-Policy goes after the first <head> outside a comment (audit, 2.12.2026: "<!--<head>-->" took it)."""
+    ctx = browser.new_context()
+    page = ctx.new_page()
+    page.goto(base_url + "?via=replay")
+    started(page)
+    out = page.evaluate("() => PreviewDoc.inject('<!--<head>--><html><head><title>x</title></head><body></body></html>', '<meta name=ban>')")
+    assert out == '<!--<head>--><html><head><meta name=ban><title>x</title></head><body></body></html>'
+    ctx.close()
+
+
+def test_the_qr_codes_seat_is_kept_when_the_studio_starts_on_recordings(base_url, browser):
+    """A seat code from the QR code leaves the address bar at once, so it is kept at once: a studio that starts on the
+    recordings (server paused or out of reach) and is reloaded still knows it (audit, 2.12.2026)."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = ctx.new_page()
+    page.goto(base_url + "?course=geneva&via=replay#s=TEST22")
+    page.wait_for_selector(".data-card", timeout=20000)
+    assert page.evaluate("() => localStorage.getItem('ws:seat')") == "TEST22" and "#s=" not in page.url
     ctx.close()
 
 
@@ -2319,7 +2410,7 @@ def test_geneva_is_one_session(base_url, browser):
     assert not page.is_visible("#advBtn")
     assert page.locator("#shelf .fcard[data-key]").evaluate_all("els => els.map(e => e.dataset.key)") == ["gc"]
     assert page.is_visible("#progress") and page.locator("#progressSteps li").count() == 7
-    assert page.get_attribute("#progress", "role") == "progressbar" and page.get_attribute("#progress", "aria-valuenow") == "0"
+    assert page.get_attribute("#progressStatus", "role") == "progressbar" and page.get_attribute("#progressStatus", "aria-valuenow") == "0"
     assert page.locator("#progressSteps li.done").count() == 0
     assert not page.is_visible(".tour-card")
     assert page.locator("#suggest button").count() == 0       # the card, not a suggestion, offers the Verbatim finder
@@ -2336,7 +2427,7 @@ def test_geneva_is_one_session(base_url, browser):
     def done():
         return page.eval_on_selector_all("#progressSteps li", "els => els.map(e => e.classList.contains('done'))")
     assert done() == [True, True, True, True, True, False, False]
-    assert page.get_attribute("#progress", "aria-valuenow") == "5"
+    assert page.get_attribute("#progressStatus", "aria-valuenow") == "5"
     page.reload()
     g1_started(page)
     assert done() == [True, True, True, True, True, False, False]
@@ -2650,7 +2741,7 @@ def test_the_test_card_marks_step_6_and_survives_a_reload(base_url, browser, fak
     assert steps_done(page)[5] is False
     page.fill(".test-card .tnote input", "show the year of each result")
     page.locator(".test-card .tline input").nth(2).check()
-    assert steps_done(page) == [True] * 6 + [False] and page.get_attribute("#progress", "aria-valuenow") == "6"
+    assert steps_done(page) == [True] * 6 + [False] and page.get_attribute("#progressStatus", "aria-valuenow") == "6"
     page.reload()
     g1_started(page)
     page.wait_for_selector(".test-card")
@@ -2672,9 +2763,11 @@ def test_three_ideas_become_cards_and_one_builds(base_url, browser, fake_api):
     ctx, page = g1_app(browser, base_url, api)
     chips = page.locator("#suggest button").all_inner_texts()
     assert any("Suggest three improvements" in c for c in chips) and not any(c.startswith("Suggest improvements") for c in chips)
+    traced = int(page.inner_text("#traceCount") or 0)
     page.locator("#suggest button", has_text="Suggest three improvements").click()
     page.wait_for_selector(".msg.ideas .idea")
     assert page.locator(".msg.ideas .idea").count() == 3
+    assert int(page.inner_text("#traceCount")) == traced + 1   # in What left this laptop, as every request (audit, 2.12.2026)
     ask = calls[-1]["messages"][-1]["content"]
     first = re.findall(r"^- (\w+): ", ask, re.M)
     assert len(first) == 3 and len(set(first)) == 3 and set(first) <= {"first_user", "trust", "premortem", "access", "hurry", "citation", "language", "judge"}
@@ -2977,7 +3070,7 @@ def test_geneva_badge_switches_to_recorded_answers_and_back(base_url, browser, f
     assert page.get_attribute(BADGE, "role") == "button" and page.inner_text(BADGE) == "Live model"
     page.click(BADGE)
     pop = page.locator("#routePop")
-    assert "The apps, ideas and improvements were recorded beforehand with Claude Sonnet 5.5. Nothing is sent to a model. Your work so far stays." in pop.inner_text()
+    assert "Your requests go to the model you chose." in pop.inner_text() and "Nothing is sent" not in pop.inner_text()   # audit, 2.12.2026
     assert [b.inner_text() for b in pop.locator("button").all()] == ["Switch to recorded answers"]
     pop.locator("button").click()
     assert page.inner_text(BADGE) == "Recorded answers" and page.locator("#routePop").count() == 0

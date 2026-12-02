@@ -230,11 +230,11 @@
   // a phone (the badge's QR code) gets a page that sends the link on to a laptop
   function handoff() {
     const code = (hash.get('s') || '').toUpperCase();
-    const link = location.origin + location.pathname + (code ? '#s=' + code : '');
+    const link = location.origin + location.pathname + location.search + (code ? '#s=' + code : '');   // with ?course=, as the QR code had it
     document.body.classList.add('handoff-mode');
     $('handoff').hidden = false;
     $('handoffCode').textContent = code || 'on your badge';
-    $('handoffUrl').textContent = (location.host + location.pathname).replace(/\/$/, '');
+    $('handoffUrl').textContent = (location.host + location.pathname).replace(/\/$/, '') + location.search;
     $('handoffMail').href = 'mailto:?subject=' + encodeURIComponent('Garage Research') + '&body=' + encodeURIComponent(link);
     $('handoffCopy').onclick = async () => {
       try { await navigator.clipboard.writeText(link); $('handoffCopy').textContent = 'Copied'; } catch (e) { $('handoffCopy').textContent = link; }
@@ -280,6 +280,7 @@
 
     const code = (hash.get('s') || CFG.seat || localGet('ws:seat') || '').toUpperCase();
     S.seatCode = code || null;
+    if (hash.get('s')) localSet('ws:seat', code);   // kept at once: a start on recorded answers and a reload would lose it
     if (hash.has('s') || hash.has('k')) history.replaceState(null, '', location.pathname + location.search);
 
     const savedModel = localGet('ws:model');
@@ -457,6 +458,7 @@
     setRoute(r);
     if (r.type === 'server') await ensureSeat();   // the live model needs the seat code
     if (S.route.type === 'replay') return false;   // no code typed: the dialog's "Continue without a model" put the recordings back
+    save();   // the work goes on under the seat's key: a reload now finds it
     track('backup', { to: 'live' });
     note('Back on the live model. Your work stays.');
     return true;
@@ -476,7 +478,7 @@
       d.innerHTML = recorded
         ? '<b>Recorded answers</b><p>The apps, ideas and improvements were recorded beforehand with Claude Sonnet 5.5. Nothing is sent to a model. Your work so far stays.</p>' +
           '<button type="button" class="primary" data-a="live">Back to the live model</button>'
-        : '<b>Live model</b><p>The apps, ideas and improvements were recorded beforehand with Claude Sonnet 5.5. Nothing is sent to a model. Your work so far stays.</p>' +
+        : '<b>Live model</b><p>Your requests go to the model you chose. If it is slow or does not answer, switch to the answers recorded beforehand with Claude Sonnet 5.5. Your work so far stays.</p>' +
           '<button type="button" class="primary" data-a="rec">Switch to recorded answers</button>';
       d.onclick = async (e) => {
         const b = e.target.closest('button');
@@ -1348,7 +1350,8 @@
       await showVersion(v);
     } catch (e) {
       track('build_fail', { prompt: promptId, model, code: e.name === 'AbortError' ? 'stopped' : String(e.code || e.status || (e.failover ? 'no_route' : 'error')) });
-      const box = view.fail('', friendly(e));
+      const told = friendly(e);
+      const box = view.fail('', plan ? told.replace(/Your message is back in the box(: send it again)?\./, 'Your plan is still on the right: press Build from this plan to try again.') : told);
       giveBack();
       const again = () => (plan ? buildFromPlan(plan) : submitBuild(userText));
       if (CFG.keepModel && TROUBLE.has(e.code)) modelChoice(box, [userEl, box.parentElement], again);
@@ -1580,7 +1583,7 @@
   }
 
   // the PDF of a document at a page, in the drawer; files/ holds them under their id ("/" becomes "_")
-  const pdfOf = (id) => 'files/' + String(id).replace(/\//g, '_') + '.pdf';
+  const pdfOf = (id) => 'files/' + String(id).replace(/[^\w.-]/g, '_') + '.pdf';   // the app names it: "/" and anything unsafe become "_"
   async function openSource(id, page, quote) {
     page = Math.max(1, Number(page) || 1);
     const file = pdfOf(id);
@@ -1691,6 +1694,7 @@
       } catch (e) { /* the next poll */ }
     },
     render() {
+      if (this.top() < this.seen()) localSet(this.key('seen'), '0');   // the chat was cleared: its numbers start again at 1
       if (this.drawerOpen()) { this.renderList(); if (this.top() > this.seen()) localSet(this.key('seen'), String(this.top())); }
       const unread = this.items.filter((i) => i.id > this.seen()), last = unread[unread.length - 1];
       $('roomDot').hidden = !unread.length;
@@ -1773,7 +1777,8 @@
     const chain = chainOf(currentVersion());
     let fixes = 0;
     for (let i = chain.length - 1; i >= 0 && chain[i].fix; i--) fixes++;
-    const detail = `<details><summary>Technical detail</summary>${esc(m.message)}${m.line ? ' (line ' + m.line + ')' : ''}</details>`;
+    const line = Number(m.line) || 0;   // from the app: a number or nothing
+    const detail = `<details><summary>Technical detail</summary>${esc(m.message)}${line ? ' (line ' + line + ')' : ''}</details>`;
     box.hidden = false;
     if (fixes >= 2) {
       // after two fixes that did not hold, a clearer fresh start usually beats a third patch
@@ -1786,14 +1791,15 @@
         S.pendingPromptId = first.promptId;
         S.pendingText = first.user;
         renderContinuing();
-        note('The first request for this app is back in the box. Add what went wrong last time (which part broke), then press <b>Build</b>.');
+        note('The first request for this app is back in the box. Add what went wrong last time (which part broke), then press <b>Send</b>.');
       };
+      offerRecorded(box, chain);   // Load a working version, as before the second fix
       return;
     }
     box.innerHTML = `<span>Something in the app broke.</span>${detail}<button type="button">Ask the model to fix it</button>`;
     box.querySelector('button').onclick = () => {
       box.hidden = true;
-      openComposer(`${FIX} "${m.message}"${m.line ? ' at line ' + m.line : ''}. Please fix it and keep everything else the same.`);
+      openComposer(`${FIX} "${m.message}"${line ? ' at line ' + line : ''}. Please fix it and keep everything else the same.`);
     };
     offerRecorded(box, chain);
   }
@@ -2355,8 +2361,10 @@
     const tick = setInterval(say, 1000);
     S.ctrl = new AbortController();
     try {
-      const { text, usage } = await chat({ purpose: 'build', model, messages: buildMessages(v, content), promptId: p.id, signal: S.ctrl.signal,
+      const messages = buildMessages(v, content);
+      const { text, usage } = await chat({ purpose: 'build', model, messages, promptId: p.id, signal: S.ctrl.signal,
         replay: rec ? 'g1-improve.md' : undefined });
+      addTrace({ purpose: 'build', usage, messages, userText: 'Suggest three improvements', parent: v });   // in What left this laptop, as every build
       if (usage.budget_left != null) setBudget(usage.budget_left);
       d.remove();
       const ideas = parseIdeas(text, ids);
@@ -4475,7 +4483,7 @@
         <p>${esc(t.blurb)}${t.with ? ` With ${esc(t.with)}.` : ''}</p>
         <div class="row"><a href="${t.url}" target="_blank" rel="noopener">Open the tool</a> · <a href="${t.repo}" target="_blank" rel="noopener">Source code</a></div></div>`).join('')}
       <h4>The take-home kit</h4>
-      <p>One file for when the studio is not the place to work: every workshop request, ready to paste into your own chatbot (Claude, ChatGPT, Gemini, Copilot) or LM Arena; a place to paste its answer and run the app on the workshop data for ${esc(S.country)}, with no internet; and your own apps from today.</p>
+      <p>One file for when the studio is not the place to work: every workshop request, ready to paste into your own chatbot (Claude, ChatGPT, Gemini, Copilot) or LM Arena; a place to paste its answer and run the app on the workshop data${CFG.country ? ' for ' + esc(S.country) : ''}, with no internet; and your own apps from today.</p>
       <div class="row"><button type="button" class="primary" id="kitBtn">Download the take-home kit</button></div>
       <h4>Take the method home</h4>
       <p>Point an AI coding assistant (Claude Code, Codex, Antigravity, Cursor) at one of these public repositories. Ask for a review first, then make one change at a time and check it.</p>
@@ -4839,7 +4847,7 @@
         })()}` +
         `${i === cur ? `<button type="button" class="linkish pskip" data-skip="${i + 1}" title="Mark this step as done without doing it">Skip</button>` : ''}</li>`).join('');
       $('progressNext').textContent = cur < 0 ? 'All seven steps are done' : `Next: ${this.HINTS[cur]}`;
-      const bar = $('progress');
+      const bar = $('progressStatus');
       bar.setAttribute('aria-valuenow', String(count));
       bar.setAttribute('aria-valuetext', `${count} of 7 steps done`);
       if (CFG.eggs) Eggs.jet(count);

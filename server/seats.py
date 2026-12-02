@@ -182,7 +182,7 @@ class Seats:
         and the model and error of the latest."""
         out: dict[str, dict] = {}
         for r in self.db.execute("SELECT seat, model, cost, status, error, ts FROM usage WHERE day=? ORDER BY id", (day,)):
-            u = out.setdefault(r["seat"], {"requests": 0, "cost": 0.0, "errors": 0, "model": None, "error": None, "last": None})
+            u = out.setdefault(r["seat"], {"requests": 0, "cost": 0.0, "errors": 0, "model": None, "error": None, "first": r["ts"], "last": None})
             u["requests"] += 1
             u["cost"] += r["cost"] or 0.0
             if r["status"] != "ok":

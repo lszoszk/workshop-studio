@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex, nofollow">
 <script src="gate.js"></script>
 <script>try { const t = localStorage.getItem('ws:theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="studio.css?v=2026-11-27q"></head>
+<link rel="stylesheet" href="studio.css?v=2026-12-02a"></head>
 <body>
 <!-- a phone that scanned the badge's QR code gets this instead of the studio -->
 <div class="handoff" id="handoff" hidden>
@@ -57,7 +57,8 @@
   </div>
 </header>
 <div class="progress-wrap">
-<div class="progress" id="progress" role="progressbar" aria-label="Your progress" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0" aria-valuetext="0 of 7 steps done" hidden>
+<div class="progress" id="progress" role="group" aria-label="Your progress" hidden>
+  <span class="sr-only" id="progressStatus" role="progressbar" aria-label="Steps done" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0" aria-valuetext="0 of 7 steps done"></span>
   <ol id="progressSteps"></ol>
   <button type="button" class="pnext" id="progressNext" title="Go there"></button>
 </div>
@@ -92,7 +93,7 @@
       <div class="prompt-chip" id="promptChip" hidden title="Send starts the plan. To write an ordinary message instead, empty the box.">Prompt for the planner</div>
       <div class="attach" id="attach" hidden></div>
       <button type="button" class="planmode adv" id="planModeBtn" aria-pressed="true" hidden title="Plan mode: the model looks at your data, asks you a few questions and writes a plan; you build from the plan">Plan mode</button>
-      <textarea id="input" rows="1" placeholder="Ask anything, or describe a tool you want"></textarea>
+      <textarea id="input" rows="1" aria-label="Message" placeholder="Ask anything, or describe a tool you want"></textarea>
       <div class="composer-row">
         <button type="button" class="ghost small" id="addFileBtn" title="Your files: drag one into the chat, or pick it here">+ File</button>
         <span class="hint" title="Enter sends your message; Shift+Enter starts a new line; paste a screenshot to show what you mean">Enter sends · Shift+Enter: new line · paste a screenshot</span>
@@ -197,7 +198,7 @@
   <form method="dialog" id="seatForm">
     <h2>Enter your seat code</h2>
     <p>It is printed on your card. Type it and press Enter.</p>
-    <input id="seatInput" autocomplete="off" maxlength="8" placeholder="e.g. K7Q2MA">
+    <input id="seatInput" aria-label="Seat code" autocomplete="off" maxlength="8" placeholder="e.g. K7Q2MA">
     <p class="err" id="seatErr" hidden></p>
     <div class="row">
       <!-- Start comes first in the markup: the first submit button of a form is the one Enter presses -->
@@ -226,7 +227,7 @@
   <form method="dialog" id="feedbackForm">
     <h2>Tell us what happened</h2>
     <p>What did you try, what did you expect, and what did you see? It goes to the facilitator, not to a model.</p>
-    <textarea id="feedbackText" rows="5" maxlength="3000" placeholder="e.g. I clicked a pin in the wiki and the PDF opened on the wrong page"></textarea>
+    <textarea id="feedbackText" aria-label="What happened" rows="5" maxlength="3000" placeholder="e.g. I clicked a pin in the wiki and the PDF opened on the wrong page"></textarea>
     <details class="feedback-ctx"><summary>Sent with it</summary><ul id="feedbackCtx"></ul></details>
     <p class="err" id="feedbackErr" hidden></p>
     <div class="row">
@@ -236,11 +237,11 @@
   </form>
 </dialog>
 
-<script src="preview-doc.js?v=2026-11-24b"></script>
-<script src="pdf-view.js?v=2026-11-24b"></script>
-<script src="tour.js?v=2026-11-27q"></script>
-<script src="own-files.js?v=2026-11-24b"></script>
-<script src="kit.js?v=2026-11-24b"></script>
-<script src="studio.js?v=2026-11-27q"></script>
+<script src="preview-doc.js?v=2026-12-02a"></script>
+<script src="pdf-view.js?v=2026-12-02a"></script>
+<script src="tour.js?v=2026-12-02a"></script>
+<script src="own-files.js?v=2026-12-02a"></script>
+<script src="kit.js?v=2026-12-02a"></script>
+<script src="studio.js?v=2026-12-02a"></script>
 </body>
 </html>

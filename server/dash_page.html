@@ -174,7 +174,7 @@
       <td>${esc(r.model || '')}</td>
       <td class="num"><span class="${share >= 80 ? 'hot' : ''}">${usd(r.spent)} of ${usd(r.budget)}</span>${r.today && r.today !== r.spent ? `<span class="next">${usd(r.today)} that day</span>` : ''}<div class="meter"><span style="width:${share}%"></span></div></td>
       <td title="${esc(r.error || '')}">${probs.length ? `<span class="hot">${esc(probs.join(', '))}</span>` : ''}${r.error ? `<span class="next">${esc(r.error.slice(0, 60))}${r.error.length > 60 ? '…' : ''}</span>` : ''}</td>
-      <td class="num">${r.wall.map((w, i) => `<a href="${esc(base + '/gallery/' + encodeURIComponent(w.id))}" target="_blank" rel="noopener" title="${esc((w.title || '') + (w.name ? ' · ' + w.name : '') + (w.model ? ' · ' + w.model : ''))}">app ${i + 1} ↗</a>`).join('<br>')}</td>
+      <td class="num">${r.wall.map((w, i) => `<a href="${esc(base + '/site/gallery/view.html?wall=' + encodeURIComponent(w.id))}" target="_blank" rel="noopener" title="${esc((w.title || '') + (w.name ? ' · ' + w.name : '') + (w.model ? ' · ' + w.model : ''))}">app ${i + 1} ↗</a>`).join('<br>')}</td>
       <td class="num">${r.messages || ''}</td></tr>`;
   }
 

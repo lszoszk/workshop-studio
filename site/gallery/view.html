@@ -6,7 +6,7 @@
 <title>Gallery app</title>
 <meta name="robots" content="noindex, nofollow">
 <script src="../gate.js"></script>
-<link rel="stylesheet" href="../studio.css?v=2026-11-24b">
+<link rel="stylesheet" href="../studio.css?v=2026-12-02a">
 <style>
   body { display: flex; flex-direction: column; }
   .bar { display: flex; gap: 14px; align-items: center; padding: 8px 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
@@ -24,8 +24,8 @@
     <div class="drawer-body" id="drawerBody"></div>
   </aside>
 </div>
-<script src="../pdf-view.js?v=2026-11-24b"></script>
-<script src="../preview-doc.js?v=2026-11-24b"></script>
+<script src="../pdf-view.js?v=2026-12-02a"></script>
+<script src="../preview-doc.js?v=2026-12-02a"></script>
 <script>
 (async function () {
   // ?app=model/prompt: a gallery app; ?wall=id: an app a participant sent to the wall, run on their country and files
@@ -82,7 +82,7 @@ window.addEventListener('message', (e) => {
   const m = e.data || {};
   if (e.source !== document.getElementById('frame').contentWindow) return;
   if (m.type === 'studio:open-source') {
-    const file = '../files/' + String(m.symbol).replace(/\//g, '_') + '.pdf', page = Number(m.page) || 1;
+    const file = '../files/' + String(m.symbol).replace(/[^\w.-]/g, '_') + '.pdf', page = Number(m.page) || 1;   // the app names it: only safe characters
     document.getElementById('drawerTitle').textContent = m.symbol + ', page ' + page;
     document.getElementById('drawer').hidden = false;
     PdfView.open(document.getElementById('drawerBody'), file, page, m.quote,

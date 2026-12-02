@@ -68,7 +68,8 @@ html, body { height: 100%; margin: 0; background: var(--bg); color: var(--ink); 
 button, select, input, textarea { font: inherit; color: inherit; }
 a { color: var(--accent); }
 [hidden] { display: none !important; }
-:focus-visible { outline: 3px solid #8cbbe6; outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }   /* the light blue had 1.7:1 on the paper (WCAG asks 3:1) */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* the mark: three bars in the colours of the three layers (model, script, AI) */
 .logo { display: block; height: 28px; width: auto; flex: none; }
@@ -357,7 +358,7 @@ body.prompting .work { --chat-default: clamp(420px, 44vw, 640px); }
 .prompt-chip button { border: 0; background: none; color: inherit; font-size: 15px; line-height: 1; padding: 0 4px; cursor: pointer; }
 .start-over-ask { margin-top: 8px; padding: 10px 12px; border: 1px solid var(--err-line); border-radius: var(--radius); background: var(--err-bg); }
 .start-over-ask p { margin: 0 0 8px; }
-.start-over-ask .danger { background: var(--danger); color: #fff; border: 1px solid var(--danger); border-radius: var(--radius); padding: 6px 12px; font-weight: 600; cursor: pointer; }
+.start-over-ask .danger { background: var(--danger); color: var(--accent-ink); border: 1px solid var(--danger); border-radius: var(--radius); padding: 6px 12px; font-weight: 600; cursor: pointer; }
 /* Change something: how (four ways, each with a line on what it does) */
 .msg.how-card { background: var(--surface); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
 .how-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 7px 10px; cursor: pointer; font: inherit; }
@@ -457,7 +458,7 @@ body.prompting .work { --chat-default: clamp(420px, 44vw, 640px); }
 .apperror { bottom: 14px; background: var(--err-bg); color: var(--danger); display: flex; gap: 12px; align-items: center; max-width: 90%; border-radius: 12px; }
 .apperror details { font-size: 13px; }
 .apperror summary { cursor: pointer; }
-.apperror button { background: var(--danger); color: #fff; border: 0; border-radius: 7px; padding: 5px 12px; cursor: pointer; white-space: nowrap; }
+.apperror button { background: var(--danger); color: var(--accent-ink); border: 0; border-radius: 7px; padding: 5px 12px; cursor: pointer; white-space: nowrap; }
 .apperror button.recorded { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
 
 /* drawer: files, trace, run x3, ask x3, take it further */

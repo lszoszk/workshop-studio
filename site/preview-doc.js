@@ -9,8 +9,11 @@ window.PreviewDoc = (function () {
 
   const CHART_CDN = /<script\b[^>]*\bsrc=["']https?:\/\/[^"']*\bchart(?:\.js|\.umd|\.min)[^"']*["'][^>]*>\s*<\/script>/gi;
 
+  // the head goes after the first <head> (or <html>) that is not inside a comment: one in "<!--<head>-->" would put the
+  // Content-Security-Policy inside the comment, where the browser ignores it (Gemini's audit, 2.12.2026)
   function inject(html, head) {
-    const m = html.match(/<head[^>]*>/i) || html.match(/<html[^>]*>/i);
+    const plain = html.replace(/<!--[\s\S]*?-->/g, (c) => ' '.repeat(c.length));   // same length, so the index is the same
+    const m = plain.match(/<head[^>]*>/i) || plain.match(/<html[^>]*>/i);
     return m ? html.slice(0, m.index + m[0].length) + head + html.slice(m.index + m[0].length) : head + html;
   }
 

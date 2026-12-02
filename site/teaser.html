@@ -64,7 +64,7 @@
     if (newer) { load(pending); return; }
     if (!unmuted) { unmuted = true; v.muted = false; sound.style.display = "none"; }
     if (v.ended) { v.currentTime = 0; v.play().catch(function () {}); }
-    fullscreen();
+    if (!document.fullscreenElement) fullscreen();   // a click only goes into full screen; F switches it off
   });
   document.addEventListener("keydown", function (e) {
     if (e.key === "f" || e.key === "F") { e.preventDefault(); fullscreen(); }

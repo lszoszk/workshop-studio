@@ -580,6 +580,8 @@ def test_gallery_accepts_un_links_and_inline_scripts(env):
     assert len({i["who"] for i in env.client.get("/studio-api/gallery").json() if i["id"] in (gid, again)}) == 1
     p = env.client.get(f"/studio-api/gallery/{gid}")
     assert p.text == page and p.headers["content-type"].startswith("text/html")
+    csp = p.headers["content-security-policy"]   # opened by itself: an opaque origin and no network (audit, 2.12.2026)
+    assert csp.startswith("sandbox allow-scripts") and "connect-src 'none'" in csp and "default-src 'none'" in csp
     assert env.client.get("/studio-api/gallery/../../etc").status_code == 404
 
 
@@ -1192,6 +1194,21 @@ def test_dash_steps_follow_step_back_and_a_new_conversation(env):
     assert dash(env).json()["seats"][0]["done"] == [1]
     write_events(env, [ev("progress", step=1), ev("progress", step=2), ev("reset"), ev("progress", step=1)])
     assert dash(env).json()["seats"][0]["done"] == [1]
+
+
+def test_room_progress_counts_a_seat_once_through_its_reloads(env):
+    ev = lambda sid, seat, **kw: {"t": "progress", "sid": sid, "seat": seat, "course": "geneva", **kw}
+    write_events(env, [ev("aaaaaaaa", "PQRSTU", step=1), ev("bbbbbbbb", "PQRSTU", step=1), ev("cccccccc", None, step=1)])
+    prog = env.client.get("/studio-api/admin/room.json?key=admin-test&course=geneva").json()["progress"]
+    assert prog["visits"] == 2 and prog["steps"]["1"] == 2   # one seat (two page loads) and one visitor without a seat
+
+
+def test_dash_counts_a_seat_that_spent_without_sending_activity(env):
+    env.seats.add("PQRSTU", "Switzerland", label="Geneva 01")
+    env.seats.record("PQRSTU", model="claude", host="x", purpose="build", cost=0.3)   # ?notrack=1 or a blocker: no events
+    d = dash(env).json()
+    one = d["seats"][0]
+    assert one["first"] and one["last_ago"] is not None and one["requests"] == 1 and d["totals"]["in"] == 1
 
 
 # ── Geneva: the teaser ──
