@@ -35,7 +35,9 @@ def count(a):
 
 def upload(latest: Path):
     subprocess.run(["ssh", REMOTE, f"mkdir -p {REMOTE_DIR}"], check=True)
-    subprocess.run(["scp", str(latest), f"{REMOTE}:{REMOTE_DIR}/latest.mp4"], check=True)
+    # under another name first, then renamed (one step on the server): the projector never plays half a file
+    subprocess.run(["scp", str(latest), f"{REMOTE}:{REMOTE_DIR}/latest.mp4.part"], check=True)
+    subprocess.run(["ssh", REMOTE, f"mv -f {REMOTE_DIR}/latest.mp4.part {REMOTE_DIR}/latest.mp4"], check=True)
     print(f"[{stamp()}] uploaded to {REMOTE}:{REMOTE_DIR}/latest.mp4", flush=True)
 
 

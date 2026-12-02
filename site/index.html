@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex, nofollow">
 <script src="gate.js"></script>
 <script>try { const t = localStorage.getItem('ws:theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="studio.css?v=2026-12-02a"></head>
+<link rel="stylesheet" href="studio.css?v=2026-12-02b"></head>
 <body>
 <!-- a phone that scanned the badge's QR code gets this instead of the studio -->
 <div class="handoff" id="handoff" hidden>
@@ -63,15 +63,14 @@
   <button type="button" class="pnext" id="progressNext" title="Go there"></button>
 </div>
 </div>
-<div class="room-strip" id="roomStrip" role="status" hidden>
-  <span class="room-lab">From the facilitator <span id="roomWhen"></span></span>
-  <span class="room-text" id="roomText"></span>
-  <button type="button" class="linkish" id="roomOpen">All messages</button>
-  <button type="button" class="room-x" id="roomClose" aria-label="Close the message">×</button>
-</div>
-
 <main class="work">
   <section class="chat" aria-label="Conversation">
+  <div class="room-strip" id="roomStrip" role="status" hidden>
+    <span class="room-lab">From the facilitator <span id="roomWhen"></span></span>
+    <span class="room-text" id="roomText"></span>
+    <button type="button" class="linkish" id="roomOpen">All messages</button>
+    <button type="button" class="room-x" id="roomClose" aria-label="Close the message">×</button>
+  </div>
     <div class="log" id="log"></div>
     <div class="prompt-dock" id="promptView" hidden aria-label="Your prompt">
       <div class="prompt-head"><div class="prompt-top"><span class="plan-kicker">Step 2 · Your prompt</span>
@@ -237,11 +236,11 @@
   </form>
 </dialog>
 
-<script src="preview-doc.js?v=2026-12-02a"></script>
-<script src="pdf-view.js?v=2026-12-02a"></script>
-<script src="tour.js?v=2026-12-02a"></script>
-<script src="own-files.js?v=2026-12-02a"></script>
-<script src="kit.js?v=2026-12-02a"></script>
-<script src="studio.js?v=2026-12-02a"></script>
+<script src="preview-doc.js?v=2026-12-02b"></script>
+<script src="pdf-view.js?v=2026-12-02b"></script>
+<script src="tour.js?v=2026-12-02b"></script>
+<script src="own-files.js?v=2026-12-02b"></script>
+<script src="kit.js?v=2026-12-02b"></script>
+<script src="studio.js?v=2026-12-02b"></script>
 </body>
 </html>

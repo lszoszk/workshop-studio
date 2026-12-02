@@ -1257,6 +1257,10 @@ def test_the_facilitator_writes_to_the_room_and_a_participant_answers(base_url, 
         page.goto(base_url + f"?api={api}&planpace=1#s=TEST22")
         started(page)
         page.wait_for_selector("#roomStrip:not([hidden])", timeout=10000)
+        strip, chat = page.locator("#roomStrip").bounding_box(), page.locator(".chat").bounding_box()
+        assert strip["x"] >= chat["x"] and strip["x"] + strip["width"] <= chat["x"] + chat["width"]   # never over the app's toolbar (audit, 2.12.2026)
+        x, lab = page.locator("#roomClose").bounding_box(), page.locator("#roomStrip .room-lab").bounding_box()
+        assert x["x"] > lab["x"] + lab["width"] and abs((x["y"] + x["height"] / 2) - (lab["y"] + lab["height"] / 2)) < 12   # × top right, beside the label
         link = page.locator("#roomText a")
         assert link.get_attribute("href") == "https://example.org/day2" and link.get_attribute("target") == "_blank"
         assert page.is_visible("#roomDot")

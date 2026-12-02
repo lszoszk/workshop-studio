@@ -6,7 +6,7 @@
 <title>Gallery app</title>
 <meta name="robots" content="noindex, nofollow">
 <script src="../gate.js"></script>
-<link rel="stylesheet" href="../studio.css?v=2026-12-02a">
+<link rel="stylesheet" href="../studio.css?v=2026-12-02b">
 <style>
   body { display: flex; flex-direction: column; }
   .bar { display: flex; gap: 14px; align-items: center; padding: 8px 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
@@ -24,8 +24,8 @@
     <div class="drawer-body" id="drawerBody"></div>
   </aside>
 </div>
-<script src="../pdf-view.js?v=2026-12-02a"></script>
-<script src="../preview-doc.js?v=2026-12-02a"></script>
+<script src="../pdf-view.js?v=2026-12-02b"></script>
+<script src="../preview-doc.js?v=2026-12-02b"></script>
 <script>
 (async function () {
   // ?app=model/prompt: a gallery app; ?wall=id: an app a participant sent to the wall, run on their country and files
@@ -49,6 +49,7 @@
       try { item = (await text(b + '/gallery').then(JSON.parse)).find((i) => i.id === wall); base = b; break; } catch (e) { /* the next server */ }
     }
     if (!item) { what.textContent = 'This app is no longer on the wall.'; return; }
+    if (item.course) document.querySelector('.bar a').href = '../wall.html?course=' + encodeURIComponent(item.course);   // its course's wall
     html = await text(base + '/gallery/' + wall);
     country = item.country;
     // a participant's own file (own_<n>) stays in their browser and never reaches the server: the app runs without it

@@ -738,14 +738,19 @@ body.basic.own-ok .fcard.own.adv, body.basic.own-ok .fcard.add-own.adv { display
 /* the room chat: the facilitator's newest message, and the Messages drawer (studio.js, Room) */
 .room-btn { border: 0; background: none; cursor: pointer; padding: 0; font-family: inherit; position: relative; }
 .room-dot { position: absolute; top: -3px; right: -9px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-.room-strip { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); width: min(780px, calc(100% - 32px)); z-index: 30;
-  display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-radius: 10px;
-  background: var(--accent-soft); border: 1px solid var(--accent); color: var(--ink); box-shadow: 0 10px 28px rgba(16, 30, 54, .18); }
-.room-lab { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); white-space: nowrap; }
+/* the facilitator's message: a card at the top of the chat column, in the flow (it pushes the conversation down and never
+   covers it or the app's toolbar; audit, 2.12.2026); the label and × on one line, the text, then All messages */
+.room-strip { flex: none; margin: 10px 12px 0; display: grid; grid-template-columns: 1fr auto; grid-template-areas: "lab x" "text text" "open open";
+  gap: 4px 8px; padding: 9px 10px 9px 12px; border-radius: 8px; background: var(--accent-soft); border-left: 4px solid var(--accent); color: var(--ink); }
+.room-strip[hidden] { display: none; }
+.room-lab { grid-area: lab; align-self: center; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
 .room-lab span { font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted); margin-left: 4px; }
-.room-text { flex: 1 1 320px; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30vh; overflow-y: auto; }
+.room-text { grid-area: text; font-size: 14px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30vh; overflow-y: auto; }
 .room-text a, .room-msg a { color: var(--accent); font-weight: 600; }
-.room-x { border: 0; background: none; font-size: 20px; line-height: 1; color: var(--muted); cursor: pointer; padding: 0 2px; }
+.room-strip #roomOpen { grid-area: open; justify-self: start; font-size: 13px; }
+.room-x { grid-area: x; align-self: center; border: 0; background: none; font-size: 18px; line-height: 1; color: var(--muted); cursor: pointer;
+  padding: 2px 4px; border-radius: 4px; }
+.room-x:hover { color: var(--ink); background: rgba(0, 0, 0, .06); }
 .room-list { display: flex; flex-direction: column; gap: 10px; }
 .room-msg { padding: 8px 12px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
 .room-msg .who { display: block; font-size: 12px; color: var(--muted); margin-bottom: 2px; white-space: normal; }
@@ -760,7 +765,6 @@ body.basic.own-ok .fcard.own.adv, body.basic.own-ok .fcard.add-own.adv { display
 
 /* the seven steps of the one-session course, under the header: done steps are filled, the current one is marked in red */
 body.with-progress { --prog-h: 40px; }
-body.with-progress .room-strip { top: 104px; }
 .progress { height: var(--prog-h); display: flex; align-items: center; gap: 16px; padding: 0 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
 .progress ol { list-style: none; margin: 0; padding: 0; display: flex; flex: 1; gap: 6px; min-width: 0; }
 .progress li { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 8px; background: var(--bg); color: var(--muted); font-size: 13px; white-space: nowrap; }
