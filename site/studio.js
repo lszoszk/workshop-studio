@@ -2318,7 +2318,8 @@
     },
   };
 
-  // eight perspectives; each time three of them are drawn, never the three just shown
+  // nine perspectives; each time three of them are drawn, never the three just shown; the first time, the footnotes are one
+  // of them (3.12.2026): the General Comments file has each paragraph's notes, and the model is told of them only on request
   const LENSES = [
     { id: 'first_user', label: 'A first-time user', ask: "a first-time user, judged by Nielsen's usability heuristics: is it clear what the app does, what is happening and what to do next" },
     { id: 'trust', label: 'Can I trust the results?', ask: 'can I trust the results: data quality, meaning accuracy, completeness, consistency, and whether the app says what it leaves out' },
@@ -2328,12 +2329,15 @@
     { id: 'citation', label: 'A careful drafter', ask: 'a careful drafter: citation precision, the symbol and the paragraph number exactly right and easy to copy' },
     { id: 'language', label: 'Another language', ask: 'someone working in another language: a French or Spanish speaker reading English results, and what helps them find and check a passage' },
     { id: 'judge', label: 'A sceptical judge', ask: 'a sceptical judge: could a quotation, shown without its context, mislead a reader' },
+    { id: 'footnotes', label: 'The footnotes', ask: "the footnotes: many paragraphs cite notes, marked [[fn:n]] in the text; show each note's number and its exact text from the file, under the paragraph" },
   ];
   function pickLenses() {
-    let pool = LENSES.filter((l) => !S.lastLenses.includes(l.id));
-    if (pool.length < 3) pool = LENSES.slice();
+    const all = LENSES.filter((l) => l.id !== 'footnotes' || (courseData() || []).includes('gc'));   // only where the file has them
+    const first = !S.lastLenses.length && all.some((l) => l.id === 'footnotes');
+    let pool = all.filter((l) => !S.lastLenses.includes(l.id) && !(first && l.id === 'footnotes'));
+    if (pool.length < 3) pool = all.slice();
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-    S.lastLenses = pool.slice(0, 3).map((l) => l.id);
+    S.lastLenses = first ? [...pool.slice(0, 2).map((l) => l.id), 'footnotes'] : pool.slice(0, 3).map((l) => l.id);
     return S.lastLenses.slice();
   }
 
@@ -2363,7 +2367,8 @@
     if (!v || !p || S.busy || !S.ready) return;
     const rec = recordedNow();
     ids = rec ? REC_PERSPECTIVES : ids || pickLenses();   // recorded: the three perspectives the recording was made for
-    const content = p.prompt.replace('{perspectives}', ids.map((id) => { const l = LENSES.find((x) => x.id === id); return `- ${l.id}: ${l.ask}`; }).join('\n'));
+    const content = p.prompt.replace('{perspectives}', ids.map((id) => { const l = LENSES.find((x) => x.id === id); return `- ${l.id}: ${l.ask}`; }).join('\n')) +
+      (ids.includes('footnotes') ? '\n\n' + FOOTNOTE_NOTE : '');
     const model = S.model;
     setBusy(true);
     addUser('Suggest three improvements');

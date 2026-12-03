@@ -2904,7 +2904,8 @@ def test_the_test_card_marks_step_6_and_survives_a_reload(base_url, browser, fak
 
 
 def test_three_ideas_become_cards_and_one_builds(base_url, browser, fake_api):
-    """"Suggest three improvements" replaces the five lenses: one request, three of eight perspectives, three cards. Not this folds
+    """"Suggest three improvements" replaces the five lenses: one request, three of nine perspectives (the first time, the
+    footnotes are one of them, with the studio's note on the field), three cards. Not this folds
     one, Edit first and My own idea fill the box, Three other ideas asks again with three other perspectives, Build this sends the
     idea's request as a change and marks Improved."""
     api, calls = fake_api
@@ -2919,7 +2920,8 @@ def test_three_ideas_become_cards_and_one_builds(base_url, browser, fake_api):
     assert int(page.inner_text("#traceCount")) == traced + 1   # in What left this laptop, as every request (audit, 2.12.2026)
     ask = calls[-1]["messages"][-1]["content"]
     first = re.findall(r"^- (\w+): ", ask, re.M)
-    assert len(first) == 3 and len(set(first)) == 3 and set(first) <= {"first_user", "trust", "premortem", "access", "hurry", "citation", "language", "judge"}
+    assert len(first) == 3 and len(set(first)) == 3 and set(first) <= {"first_user", "trust", "premortem", "access", "hurry", "citation", "language", "judge", "footnotes"}
+    assert first[2] == "footnotes" and "(Studio note on the file: in WORKSHOP_DATA.gc every record also has `footnotes`" in ask
     assert "exactly three alternative improvements" in ask and "Do not write any code for the app" in ask and "{perspectives}" not in ask
     assert calls[-1]["fallback"] is False
     card = page.locator(".msg.ideas .idea")
@@ -2943,6 +2945,7 @@ def test_three_ideas_become_cards_and_one_builds(base_url, browser, fake_api):
     page.wait_for_function("() => document.querySelectorAll('.msg.ideas:not(.old) .idea').length === 3")
     second = re.findall(r"^- (\w+): ", calls[-1]["messages"][-1]["content"], re.M)
     assert len(second) == 3 and not set(second) & set(first), (first, second)
+    assert "Studio note on the file" not in calls[-1]["messages"][-1]["content"]   # no footnotes among them: no note
     # Build this: the request goes as a change to the app on the stage
     page.locator(".msg.ideas:not(.old) .idea").nth(0).locator("[data-a=build]").click()
     built(page, 2)
