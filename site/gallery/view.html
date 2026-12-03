@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Gallery app</title>
 <meta name="robots" content="noindex, nofollow">
+<script>/* opened from the wall: its theme (?theme=); otherwise the studio's switch, or the system */
+(function () { var t = new URLSearchParams(location.search).get('theme'); try { t = t || localStorage.getItem('ws:theme'); } catch (e) {} if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; })();</script>
 <script src="../gate.js"></script>
-<link rel="stylesheet" href="../studio.css?v=2026-12-02b">
+<link rel="stylesheet" href="../studio.css?v=2026-12-03d">
 <style>
   body { display: flex; flex-direction: column; }
   .bar { display: flex; gap: 14px; align-items: center; padding: 8px 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
@@ -24,8 +26,8 @@
     <div class="drawer-body" id="drawerBody"></div>
   </aside>
 </div>
-<script src="../pdf-view.js?v=2026-12-02b"></script>
-<script src="../preview-doc.js?v=2026-12-02b"></script>
+<script src="../pdf-view.js?v=2026-12-03d"></script>
+<script src="../preview-doc.js?v=2026-12-03d"></script>
 <script>
 (async function () {
   // ?app=model/prompt: a gallery app; ?wall=id: an app a participant sent to the wall, run on their country and files

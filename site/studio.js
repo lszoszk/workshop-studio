@@ -99,7 +99,7 @@
       sessions: ['G1'], promptKey: 'geneva', storeId: 'g1', roomId: 'geneva', models: ['claude', 'glm-eu'], country: false,
       advanced: false, wallWithoutAdvanced: true, ignoreLevel: true, ownSession: null, askDirect: false, tour: true, pace: 25,
       files: ['gc'], planBrief: false, event: 'event_geneva', feedbackHint: null, improveSwap: false, courseLink: false, look: false, progress: true, briefCard: true, insideFile: true,
-      keepModel: true, ideas: true, signWall: true, dataFirst: true, highlights: true, cheatsheet: true,
+      keepModel: true, ideas: true, signWall: true, dataFirst: true, highlights: true, cheatsheet: true, slides: 'slides/geneva-intro.html',
       gallery: 'geneva',   // the top bar's Gallery opens gallery/?course=geneva: this session's app, built by its two models
       eggs: true,      // the footer's "Geneva" switch and its five quiet extras (see 'Geneva's quiet extras')
       backup: true,   // the backup plan: recorded mode covers the whole session (see 'Recorded mode in Geneva')
@@ -4458,6 +4458,8 @@
     $('footWho').innerHTML = `Made by ${link(a.url, `<b>${esc(a.name)}</b>`)}, ${link(a.place_url, esc(a.place))}`;
     $('advBtn').hidden = !CFG.advanced;
     $('cheatBtn').hidden = !CFG.cheatsheet;
+    $('slidesLink').hidden = !CFG.slides;   // the introduction's slides (3.12.2026), in a tab of their own
+    if (CFG.slides) $('slidesLink').href = CFG.slides;
     Eggs.boot();
     $('wallBtn').classList.toggle('adv', !CFG.wallWithoutAdvanced);   // with no Advanced the wall is for everyone
     renderTheme();

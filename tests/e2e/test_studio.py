@@ -661,6 +661,42 @@ def test_geneva_highlight_examples_fill_the_message_box(base_url, browser, fake_
     ctx.close()
 
 
+def test_the_introductions_slides_step_through_and_zoom_out(base_url, browser):
+    """slides/geneva-intro.html (3.12.2026): eight slides, arrows and the address's #n; the third shows one tool, and its
+    one step zooms out to the six (the other tiles appear only then); the screenshots are all there."""
+    ctx = browser.new_context(viewport={"width": 1600, "height": 900})
+    page = ctx.new_page()
+    page.goto(base_url + "slides/geneva-intro.html#3")
+    page.wait_for_selector(".slide.s3.on")
+    assert page.locator(".slide").count() == 8 and page.inner_text("#pos") == "3 / 8"
+    assert page.evaluate("() => getComputedStyle(document.querySelectorAll('.s3 .tile')[1]).opacity") == "0"
+    # the first tile is a clip of the search (typing, then the paragraphs); it plays here and stops on the next slide
+    assert page.get_attribute("#clip", "src") == "geneva-intro/unhrdb-search.mp4"
+    assert page.request.get(base_url + "slides/geneva-intro/unhrdb-search.mp4").ok
+    page.keyboard.press("ArrowRight")
+    page.wait_for_selector(".slide.s3.on.step1")
+    assert page.inner_text("#pos") == "3 / 8" and "Six tools" in page.inner_text(".s3 h1")
+    page.keyboard.press("ArrowRight")
+    page.wait_for_function("() => location.hash === '#4'")
+    assert page.evaluate("() => document.getElementById('clip').paused")
+    assert not page.is_visible(".s2 .yours")                   # the methods; one click: what your tool uses, the model once
+    page.keyboard.press("ArrowRight")
+    page.wait_for_selector(".s2.step1 .yours")
+    assert page.locator(".s2 .chip:visible").count() == 3 and page.inner_text("#pos") == "4 / 8"
+    broken = page.evaluate("() => [...document.images].filter((i) => !i.complete || !i.naturalWidth).map((i) => i.src)")
+    assert broken == [], broken
+    # dark for the projector (a bright room), ?theme=light or D for light; the wall too
+    assert page.get_attribute("html", "data-theme") == "dark"
+    page.keyboard.press("d")
+    assert page.get_attribute("html", "data-theme") == "light"
+    page.goto(base_url + "slides/geneva-intro.html?theme=light#1")
+    assert page.get_attribute("html", "data-theme") == "light"
+    page.goto(base_url + "wall.html?course=geneva")
+    assert page.get_attribute("html", "data-theme") == "dark"
+    assert page.evaluate("() => getComputedStyle(document.body).backgroundColor") == "rgb(25, 24, 22)"
+    ctx.close()
+
+
 def test_the_cheatsheet_is_in_geneva_only(base_url, browser):
     """Geneva's footer has Cheatsheet, which opens "Prompting: best practices" from data/cheatsheet.md: Jennifer Scurrell's
     six steps (Session 7), where they happen in the studio, her template against the prompt card, and Mollick's two essays;
@@ -691,9 +727,10 @@ def test_the_cheatsheet_is_in_geneva_only(base_url, browser):
     form.locator("button").click()
     page.wait_for_selector(".cheat-pdf .cheat-msg a[download]", timeout=20000)
     assert form.locator(".cheat-msg a").first.get_attribute("href").startswith("blob:")
+    assert page.is_visible("#slidesLink") and page.get_attribute("#slidesLink", "href") == "slides/geneva-intro.html"
     page.goto(base_url + "?course=full&via=replay&planpace=1&country=Kenya")
     started(page)
-    assert not page.is_visible("#cheatBtn")
+    assert not page.is_visible("#cheatBtn") and not page.is_visible("#slidesLink")
     ctx.close()
 
 

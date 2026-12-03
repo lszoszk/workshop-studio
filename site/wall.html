@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The wall · Garage Research</title>
 <meta name="robots" content="noindex, nofollow">
+<script>/* the projector (3.12.2026): dark unless ?theme=light; a bright room reads a dark screen better */
+document.documentElement.dataset.theme = new URLSearchParams(location.search).get('theme') === 'light' ? 'light' : 'dark';</script>
 <script src="gate.js"></script>
 <style>
   /* The facilitator's projector: every app a participant sent with Send to wall, live, on their own data.
@@ -15,8 +17,9 @@
     --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --paper: #191816; --card: #22201d; --ink: #ede8de; --muted: #a59f93; --rule: #3a3631; --red: #e0707f; }
+    :root:not([data-theme="light"]) { --paper: #191816; --card: #22201d; --ink: #ede8de; --muted: #a59f93; --rule: #3a3631; --red: #e0707f; }
   }
+  :root[data-theme="dark"] { --paper: #191816; --card: #22201d; --ink: #ede8de; --muted: #a59f93; --rule: #3a3631; --red: #e0707f; color-scheme: dark; }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--sans); }
   .mono { font: 12px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
@@ -61,7 +64,7 @@
   <main class="tiles" id="tiles"></main>
   <p class="empty" id="empty" hidden><b>Nothing on the wall yet.</b><span>In the studio, <b>Send to wall</b> puts your app here.</span></p>
 </div>
-<script src="preview-doc.js?v=2026-12-02b"></script>
+<script src="preview-doc.js?v=2026-12-03d"></script>
 <script>
 (async function () {
   const W = 1280, H = 800;   // the size an app is drawn at before it is scaled into its tile
@@ -148,7 +151,8 @@
       const m = (config.models[item.model] || {}).label || 'A model';
       const a = document.createElement('a');
       a.className = 'tile';
-      a.href = 'gallery/view.html?wall=' + encodeURIComponent(item.id) + (testApi ? '&api=' + encodeURIComponent(testApi) : '');
+      a.href = 'gallery/view.html?wall=' + encodeURIComponent(item.id) + (testApi ? '&api=' + encodeURIComponent(testApi) : '') +
+        '&theme=' + document.documentElement.dataset.theme;   // the app opens as dark (or light) as the wall
       a.innerHTML = `<div class="thumb"><span class="wait">Drawing…</span></div>
         <div class="cap"><b>${esc(item.title)}</b><span>${course ? (item.name ? `<i class="by">by ${esc(item.name)}</i> · ` : '') : esc(item.country) + ' · '}${esc(m)} · ${esc((item.created || '').slice(11, 16))}</span>${ownFile(item) ? `<span class="own">${OWN_NOTE}</span>` : ''}</div>`;
       a._job = { tile: a, item, base };

@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Human–AI collaboration in practice · Garage Research</title>
+<meta name="robots" content="noindex, nofollow">
+<script>/* the projector (3.12.2026): dark unless ?theme=light; a bright room reads a dark screen better */
+document.documentElement.dataset.theme = new URLSearchParams(location.search).get('theme') === 'light' ? 'light' : 'dark';</script>
+<style>
+  /* the workshop's paper and ink (as slides/jagged-frontier.html); a 1600 × 900 slide scaled to the window */
+  :root {
+    color-scheme: light;
+    --paper: #f4f0e8; --card: #fbf9f4; --ink: #1d1b18; --muted: #57524a; --faint: #8a8378; --rule: #d9d2c3; --red: #9b2335;
+    --red-1: rgba(155, 35, 53, .07); --red-2: rgba(155, 35, 53, .14); --red-3: rgba(155, 35, 53, .26); --red-4: rgba(155, 35, 53, .55);
+    --serif: Georgia, "Iowan Old Style", "Times New Roman", serif; --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --paper: #191816; --card: #22201d; --ink: #ede8de; --muted: #b3ada1; --faint: #8f897e; --rule: #3a3631; --red: #e0707f;
+      --red-1: rgba(224, 112, 127, .08); --red-2: rgba(224, 112, 127, .16); --red-3: rgba(224, 112, 127, .3); --red-4: rgba(224, 112, 127, .6);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #191816; --card: #22201d; --ink: #ede8de; --muted: #b3ada1; --faint: #8f897e; --rule: #3a3631; --red: #e0707f;
+    --red-1: rgba(224, 112, 127, .08); --red-2: rgba(224, 112, 127, .16); --red-3: rgba(224, 112, 127, .3); --red-4: rgba(224, 112, 127, .6);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); font: 24px/1.4 var(--sans); overflow: hidden; }
+  a { color: var(--red); }
+  .deck { position: fixed; inset: 0; display: grid; place-items: center; }
+  .stage { width: 1600px; height: 900px; position: relative; flex: none; transform: scale(var(--s, 1)); }
+  .slide { position: absolute; inset: 0; padding: 54px 72px 70px; display: none; flex-direction: column; gap: 18px; }
+  .slide.on { display: flex; }
+  .kicker { font: 15px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--red); }
+  h1 { font: 400 54px/1.1 var(--serif); margin: 0; }
+  h1 em { font-style: normal; border-bottom: 4px solid var(--red); }
+  .lead { font-size: 26px; color: var(--muted); margin: 0; max-width: 1300px; }
+  .foot { position: absolute; left: 72px; right: 72px; bottom: 24px; display: flex; justify-content: space-between;
+          font: 14px var(--mono); letter-spacing: .06em; color: var(--faint); }
+  .src { font-size: 15px; color: var(--faint); margin: 0; }
+
+  /* 1 the day */
+  .day { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 22px; }
+  .day li { display: grid; grid-template-columns: 150px 1fr; gap: 24px; align-items: baseline; border-top: 1px solid var(--rule); padding-top: 18px; }
+  .day .t { font: 400 34px var(--serif); color: var(--red); }
+  .day b { display: block; font-size: 30px; }
+  .day span { color: var(--muted); }
+  .team { margin-top: auto; font-size: 19px; color: var(--muted); }
+
+  /* 1b one thing to start with */
+  .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; margin-top: 40px; }
+  .s1b .three div { font-size: 26px; padding: 30px 30px; }
+  .three div { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 24px 26px; font-size: 23px; }
+  .three b { display: block; font: 400 40px/1.1 var(--serif); color: var(--red); margin-bottom: 10px; }
+
+  /* 2 what AI is and where it helps (adapted from Domenico Zipoli's slide) */
+  .found { display: grid; grid-template-columns: 400px 1fr; gap: 40px; flex: 1; min-height: 0; }
+  .found svg { width: 330px; height: 330px; display: block; margin: 0 auto; }
+  .found svg text { font: 600 19px var(--sans); fill: var(--ink); text-anchor: middle; }
+  .found svg .inner { fill: var(--paper); }
+  .defs { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 3px; font-size: 15px; line-height: 1.3; color: var(--muted); }
+  .defs b { color: var(--ink); }
+  .tasks { border-collapse: collapse; width: 100%; font-size: 18px; align-self: start; }
+  .tasks th { text-align: left; font: 600 14px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+              border-bottom: 2px solid var(--ink); padding: 6px 10px; }
+  .tasks td { border-bottom: 1px solid var(--rule); padding: 6px 10px; vertical-align: top; }
+  .tasks td.n { font: 400 24px/1 var(--serif); color: var(--faint); width: 34px; }
+  .tasks td.t { font: 400 23px/1.1 var(--serif); width: 210px; }
+  .tasks td.ai { font: 14px var(--mono); color: var(--red); width: 200px; }
+  .tasks td.ex { font-size: 15px; color: var(--muted); width: 230px; }
+  .tasks tr.build-row td { background: var(--red-1); } .tasks tr.build-row td.n, .tasks tr.build-row td.t { color: var(--red); }
+  .tasks tr.build-row td:first-child { box-shadow: inset 4px 0 0 var(--red); }
+  .tasks .chip { display: none; margin-left: 10px; font: 600 13px var(--mono); letter-spacing: .04em; color: var(--paper); background: var(--red);
+                 border-radius: 4px; padding: 2px 7px; vertical-align: middle; white-space: nowrap; }
+  .s2.step1 .tasks .chip { display: inline-block; }
+  .s2.step1 .tasks tbody tr:not(.uses):not(.build-row) { opacity: .32; transition: opacity .5s; }
+  .s2.step1 .tasks tr.uses td { background: var(--red-1); }
+  .yours { display: none; margin: 14px 0 0; padding: 12px 16px; border-left: 4px solid var(--red); background: var(--card); font-size: 18px; line-height: 1.4; }
+  .s2.step1 .yours { display: block; }
+  .s2.step1 .defs { display: none; }
+  .s2.step1 .scale { display: none; }
+  .scale { display: flex; justify-content: space-between; font: 14px var(--mono); color: var(--muted); letter-spacing: .05em; margin-top: 8px; }
+
+  /* 3 one tool, then six: the mosaic zooms out */
+  .frame { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+  .mosaic { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 20px;
+            transform-origin: 0 0; transition: transform 1.5s cubic-bezier(.6, 0, .2, 1); }
+  .tile { display: flex; flex-direction: column; min-height: 0; text-decoration: none; color: var(--ink); }
+  /* the frame's own shape (2.6:1), so the first tile, zoomed in, fills it; the clip is recorded at that shape */
+  .tile img, .tile video { width: 100%; flex: none; aspect-ratio: 1456 / 557; object-fit: cover; object-position: top left; border: 1px solid var(--rule); border-radius: 6px; background: var(--card); }
+  .tile .name { font: 600 19px var(--sans); margin-top: 8px; }
+  .tile .tags { font: 14px var(--mono); color: var(--red); letter-spacing: .03em; margin-top: 2px; opacity: 0; transition: opacity .6s 1.2s; }
+  .s3.step1 .tile .tags { opacity: 1; }
+  .s3 .tile + .tile { opacity: 0; transition: opacity .7s .5s; }
+  .s3.step1 .tile + .tile { opacity: 1; }
+  .s3 .two { display: none; } .s3.step1 .one { display: none; } .s3.step1 .two { display: inline; }
+  .s3 p.lead .two { display: none; } .s3.step1 p.lead .two { display: inline; }
+
+  /* 5 Venice */
+  .venice { display: grid; grid-template-columns: 470px 1fr; gap: 40px; flex: 1; min-height: 0; }
+  .nums { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 20px; align-content: start; margin-top: 8px; }
+  .nums b { display: block; font: 400 64px/1 var(--serif); color: var(--red); font-variant-numeric: tabular-nums; }
+  .nums span { font: 15px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .apps { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 16px; min-height: 0; }
+  .apps figure { margin: 0; display: flex; flex-direction: column; min-height: 0; }
+  .apps img { width: 100%; flex: 1; min-height: 0; object-fit: cover; object-position: top left; border: 1px solid var(--rule); border-radius: 6px; }
+  .apps figcaption { font-size: 16px; margin-top: 5px; color: var(--muted); }
+
+  /* 6 today, 7 log in */
+  .s6 .today { display: grid; grid-template-columns: 1fr 820px; gap: 40px; flex: 1; min-height: 0; }
+  .s6 .today img { width: 100%; height: 100%; object-fit: contain; object-position: top center; border-radius: 8px; }
+  ul.points, ol.steps { margin: 4px 0 0; padding-left: 30px; display: grid; gap: 16px; font-size: 27px; align-content: start; }
+  ol.steps { font-size: 30px; gap: 20px; }
+  ol.steps li::marker { color: var(--red); font-family: var(--serif); }
+  .addr { font: 600 34px var(--mono); background: var(--card); border: 1px solid var(--rule); border-radius: 8px; padding: 14px 20px; display: inline-block; margin-top: 4px; }
+  .help { margin-top: auto; font-size: 22px; color: var(--muted); }
+
+  /* the controls, out of the slide */
+  .ctl { position: fixed; right: 14px; bottom: 10px; display: flex; gap: 6px; align-items: center; font: 13px var(--mono); color: var(--faint); opacity: .35; transition: opacity .2s; }
+  .ctl:hover, .ctl:focus-within { opacity: 1; }
+  .ctl button { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--rule); border-radius: 5px; padding: 3px 9px; cursor: pointer; }
+
+  @media print {
+    html, body { overflow: visible; height: auto; }
+    .deck { position: static; display: block; }
+    .stage { transform: none; height: auto; }
+    .slide { display: flex; position: relative; height: 900px; page-break-after: always; break-after: page; }
+    .s3 .mosaic { transform: none !important; } .s3 .tile .tags, .s3 .tile + .tile { opacity: 1; }
+    .ctl { display: none; }
+    @page { size: 1600px 900px; margin: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="deck">
+<div class="stage" id="stage">
+
+<section class="slide s1" aria-label="The day">
+  <div class="kicker">AI for Human Rights Professionals · Geneva Human Rights Hub · 4 December 2026</div>
+  <h1>Human–AI collaboration <em>in practice</em></h1>
+  <ul class="day">
+    <li><span class="t">09:30</span><div><b>Introduction</b><span>What AI is, what it is useful for in human rights work, and how we work today. Łukasz Szoszkiewicz</span></div></li>
+    <li><span class="t">then</span><div><b>From foundations to application</b><span>Machine learning, NLP and generative AI, and how to stay the expert. Jennifer Victoria Scurrell</span></div></li>
+    <li><span class="t">11:15</span><div><b>Session 8: you build a tool</b><span>In pairs, a small tool on UN human rights data</span></div></li>
+  </ul>
+  <p class="team">Facilitators: Łukasz Szoszkiewicz (Adam Mickiewicz University, Poznań), Jennifer Victoria Scurrell (University of Zurich, GHRH), Milica Mirković (European University Institute, GHRH), Domenico Zipoli (GHRH), Patrick Reiland (FNF Human Rights Hub)</p>
+</section>
+
+<section class="slide s1b" aria-label="One thing to start with">
+  <div class="kicker">Where to start</div>
+  <h1>Start with one thing: <em>a tool of your own</em></h1>
+  <div class="three">
+    <div><b>In your own words</b>You describe the tool in plain language. The AI model turns your words into code: written instructions that the computer follows step by step.</div>
+    <div><b>AI builds, code runs</b>We use AI only to write the code. Every search afterwards follows those instructions, so the same search always gives the same result.</div>
+    <div><b>No AI model, no internet</b>The tool needs neither. It works on your laptop, also offline, and you can share it as one file.</div>
+  </div>
+</section>
+
+<section class="slide s3" aria-label="One tool, then six" data-steps="1">
+  <div class="kicker"><span class="one">One example</span><span class="two">Six tools, one method</span></div>
+  <h1><span class="one">The exact words of the treaty bodies, <em>with their source</em></span><span class="two">Six tools, <em>one method</em></span></h1>
+  <p class="lead"><span class="one">UN Human Rights Database: paragraph-level search across General Comments, jurisprudence and Special Procedures.</span><span class="two">Each tool was built the same way: clean data, an AI model that writes the code, and a person who checks the result. What made them work was not programming but knowing the material: which paragraph counts, how a citation reads, and what must never be paraphrased.</span></p>
+  <div class="frame"><div class="mosaic" id="mosaic">
+    <a class="tile" href="https://lszoszk.github.io/generalcomments/" target="_blank" rel="noopener"><video id="clip" src="geneva-intro/unhrdb-search.mp4" poster="geneva-intro/unhrdb-search.jpg" muted loop playsinline preload="auto" aria-label="UN Human Rights Database: typing best interests of the child, and the paragraphs that contain it, each with its symbol and paragraph number"></video><span class="name">UN Human Rights Database</span><span class="tags">structure · find by words · count</span></a>
+    <a class="tile" href="https://lszoszk.github.io/UnitedNations_recommendations/" target="_blank" rel="noopener"><img src="geneva-intro/tool-uhri.jpg" alt="UHRI+: recommendations on the right of peaceful assembly, on a map"><span class="name">UHRI+</span><span class="tags">sort by theme · count</span></a>
+    <a class="tile" href="https://lszoszk.github.io/hrc-voting/" target="_blank" rel="noopener"><img src="geneva-intro/tool-hrcvoting.jpg" alt="HRC Voting: the vote on resolution 25/38 on a world map"><span class="name">HRC Voting</span><span class="tags">count and compare</span></a>
+    <a class="tile" href="https://lszoszk.github.io/ECHR-Dashboard/" target="_blank" rel="noopener"><img src="geneva-intro/tool-hudoc.jpg" alt="HUDOC Researcher: paragraphs of Bączkowski and Others v. Poland"><span class="name">HUDOC Researcher</span><span class="tags">find by meaning · citation network · citation check</span></a>
+    <a class="tile" href="https://lszoszk.github.io/african-charter-researcher/" target="_blank" rel="noopener"><img src="geneva-intro/tool-african.jpg" alt="African Charter Researcher: decisions of the African Commission and Court"><span class="name">African Charter Researcher</span><span class="tags">find by meaning · translate · citation check</span></a>
+    <a class="tile" href="https://lszoszk.github.io/travaux-preparatoires/" target="_blank" rel="noopener"><img src="geneva-intro/tool-travaux.jpg" alt="UN Travaux Préparatoires: speeches on democratic society in the Covenant debates"><span class="name">UN Travaux Préparatoires</span><span class="tags">structure from scans · speech by speech</span></a>
+  </div></div>
+  <p class="src"><span class="two">All six are open and free at <a href="https://lszoszk.github.io/tools/" target="_blank" rel="noopener">lszoszk.github.io/tools</a>.</span></p>
+</section>
+
+<section class="slide s2" aria-label="What AI is, and where it helps" data-steps="1">
+  <div class="kicker">Foundations</div>
+  <h1>What AI is, and <em>where it helps</em></h1>
+  <div class="found">
+    <div>
+      <svg viewBox="0 0 520 520" role="img" aria-label="Nested circles: AI contains machine learning, which contains deep learning, which contains generative AI, which contains large language models">
+        <circle cx="260" cy="260" r="255" fill="var(--red-1)" stroke="var(--rule)"/>
+        <circle cx="260" cy="300" r="205" fill="var(--red-2)"/>
+        <circle cx="260" cy="335" r="160" fill="var(--red-3)"/>
+        <circle cx="260" cy="365" r="112" fill="var(--red-4)"/>
+        <circle cx="260" cy="395" r="58" fill="var(--red)"/>
+        <text x="260" y="62">Artificial intelligence</text>
+        <text x="260" y="136">Machine learning</text>
+        <text x="260" y="214">Deep learning</text>
+        <text x="260" y="292" class="inner">Generative AI</text>
+        <text x="260" y="402" class="inner">LLMs</text>
+      </svg>
+      <ul class="defs">
+        <li><b>AI</b>: software that can find patterns, predict or create content.</li>
+        <li><b>Machine learning</b>: finds patterns in examples and uses them on new material.</li>
+        <li><b>Deep learning</b>: machine learning with several processing layers.</li>
+        <li><b>Generative AI</b>: produces text, images or sound.</li>
+        <li><b>LLM</b>: a large AI model trained on extensive text.</li>
+      </ul>
+      <p class="yours">The tool you build today is code that searches by words and counts (rows 1 and 2). The AI model worked once, when it wrote the code, and it does not answer when you search, so the same search gives the same result every time.</p>
+    </div>
+    <div>
+      <table class="tasks">
+        <thead><tr><th></th><th>Task</th><th>What it does</th><th>Which AI</th><th>Example</th></tr></thead>
+        <tbody>
+          <tr class="uses"><td class="n">1</td><td class="t">Find by words<span class="chip">✓ your tool</span></td><td>The exact paragraph with its symbol.</td><td class="ai">no AI</td><td class="ex">UN Human Rights Database</td></tr>
+          <tr class="uses"><td class="n">2</td><td class="t">Count and compare<span class="chip">✓ your tool</span></td><td>How many paragraphs, votes or recommendations, by year or by body.</td><td class="ai">no AI</td><td class="ex">UN Human Rights Database</td></tr>
+          <tr><td class="n">3</td><td class="t">Sort</td><td>Classify by theme or by finding.</td><td class="ai">machine learning</td><td class="ex">UHRI+, African Charter Researcher</td></tr>
+          <tr><td class="n">4</td><td class="t">Find by meaning</td><td>Paragraphs that say the same in other words.</td><td class="ai">deep learning</td><td class="ex">HUDOC Researcher</td></tr>
+          <tr><td class="n">5</td><td class="t">Structure</td><td>From PDFs and scans to data: paragraphs, speeches, dates.</td><td class="ai">NLP; deep learning to read scans</td><td class="ex">UN Travaux Préparatoires</td></tr>
+          <tr><td class="n">6</td><td class="t">Translate</td><td>Make other languages searchable, and check against the original.</td><td class="ai">LLM (generative AI)</td><td class="ex">African Charter Researcher</td></tr>
+          <tr class="build-row"><td class="n">7</td><td class="t">Build<span class="chip">once</span></td><td>An AI model writes the code of a tool, and the tool then works without it.</td><td class="ai">LLM (generative AI)</td><td class="ex">Today, Session 8</td></tr>
+          <tr><td class="n">8</td><td class="t">Write</td><td>An AI model drafts or summarizes, but it paraphrases and may invent quotes, so check every one.</td><td class="ai">LLM (generative AI)</td><td class="ex">Last, and with care</td></tr>
+        </tbody>
+      </table>
+      <div class="scale"><span>↑ easier to check</span><span>harder to check ↓</span></div>
+    </div>
+  </div>
+  <p class="src">Adapted from a slide by Domenico Zipoli (Geneva Human Rights Hub). Sources: Mirković and Scurrell, <i>AI Decoded</i> (2025); OECD, explanatory memorandum on the AI-system definition (2024).</p>
+</section>
+
+<section class="slide s5" aria-label="Venice">
+  <div class="kicker">Global Campus of Human Rights · Venice · 13 November 2026</div>
+  <h1>Built in one day of class</h1>
+  <div class="venice">
+    <div>
+      <p class="lead">Postgraduate students of the Global Campus of Human Rights, many with several years of work in human rights, built these tools in the studio you will use today.</p>
+      <div class="nums">
+        <div><b>15</b><span>participants</span></div>
+        <div><b>36</b><span>tools shown to the class</span></div>
+        <div><b>183</b><span>versions, counting every correction</span></div>
+        <div><b>$23</b><span>of AI model use, for the whole class</span></div>
+      </div>
+    </div>
+    <div class="apps">
+      <figure><img src="geneva-intro/venice-1.jpg" alt=""><figcaption>Ten PDFs into a small wiki</figcaption></figure>
+      <figure><img src="geneva-intro/venice-2.jpg" alt=""><figcaption>Rock the Vote: State Comparisons</figcaption></figure>
+      <figure><img src="geneva-intro/venice-3.jpg" alt=""><figcaption>Tableau des votes · droits de l'homme à l'ONU</figcaption></figure>
+      <figure><img src="geneva-intro/venice-4.jpg" alt=""><figcaption>VoteGram · Votes au Conseil des droits de l'homme</figcaption></figure>
+      <figure><img src="geneva-intro/venice-5.jpg" alt=""><figcaption>Two States at the UN human rights bodies</figcaption></figure>
+      <figure><img src="geneva-intro/venice-6.jpg" alt=""><figcaption>Verbatim finder: General Comments and General Recommendations</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="slide s6" aria-label="Today">
+  <div class="kicker">Session 8 · 11:15</div>
+  <h1>Today: <em>one tool</em> for everyone</h1>
+  <div class="today">
+    <ul class="points">
+      <li>The Verbatim finder: the exact words of the General Comments, with symbol and paragraph number.</li>
+      <li>In pairs: share ideas, discuss and decide together. In a trial, teams working with AI were the most likely to reach the best solutions.</li>
+      <li>First the AI model proposes a plan and you approve it, then it builds the tool, and then you test it and improve it.</li>
+      <li>At the end, you can show your tool to the room, on the projector.</li>
+    </ul>
+    <img src="geneva-intro/today-verbatim.jpg" alt="The Verbatim finder: 294 paragraphs contain best interests, the first from CAT/C/GC/3">
+  </div>
+  <p class="src">Source: Mollick, <a href="https://www.oneusefulthing.org/p/the-cybernetic-teammate" target="_blank" rel="noopener"><i>The Cybernetic Teammate</i></a> (2025).</p>
+</section>
+
+<section class="slide s7" aria-label="Log in">
+  <div class="kicker">Now, before Jennifer</div>
+  <h1>Log in and <em>say hello</em></h1>
+  <ol class="steps">
+    <li>Open the address on your card. There is one card per pair.<br><span class="addr">lszoszk.github.io/workshop-studio/?course=geneva</span></li>
+    <li>Type the password and your seat code, both printed on the card.</li>
+    <li>Take the one-minute tour.</li>
+    <li>Type “Hi, how are you?” in the message box. The AI model answers.</li>
+  </ol>
+  <p class="help">This is all for now, and we build the tool together after the break. If something does not work, raise your hand, and please keep the studio open in your browser until then.</p>
+</section>
+
+<section class="slide s9" aria-label="Continue on your own">
+  <div class="kicker">At the end of Session 8</div>
+  <h1>Continue <em>on your own</em></h1>
+  <ul class="points">
+    <li>The take-home kit (About, then Take-home kit): your prompt, your plan and your app in one file, and an exercise for home.</li>
+    <li>The six tools are open and free at <a href="https://lszoszk.github.io/tools/" target="_blank" rel="noopener">lszoszk.github.io/tools</a>.</li>
+    <li>A tool for your team, or a session like this one for your colleagues? Write to me through <a href="https://lszoszk.github.io/" target="_blank" rel="noopener">lszoszk.github.io</a>.</li>
+  </ul>
+</section>
+
+</div>
+</div>
+<nav class="ctl" aria-label="Slides"><button type="button" id="prev" aria-label="Previous">‹</button><span id="pos">1 / 8</span><button type="button" id="next" aria-label="Next">›</button><button type="button" id="full" aria-label="Full screen">F</button><button type="button" id="dark" aria-label="Dark or light">D</button></nav>
+<script>
+(function () {
+  'use strict';
+  const slides = [...document.querySelectorAll('.slide')];
+  const stage = document.getElementById('stage'), mosaic = document.getElementById('mosaic');
+  let i = 0, step = 0;
+  const steps = (k) => Number(slides[k].dataset.steps || 0);
+
+  function fit() { stage.style.setProperty('--s', Math.min(innerWidth / 1600, innerHeight / 900)); zoom(); }
+  // slide 3, step 0: the first tool fills the frame; step 1: the whole mosaic (CSS animates between the two)
+  function zoom() {
+    if (!slides[i].classList.contains('s3')) return;
+    if (step >= 1) { mosaic.style.transform = 'none'; return; }
+    const tile = mosaic.querySelector('.tile img, .tile video');
+    const W = mosaic.offsetWidth, H = mosaic.offsetHeight, w = tile.offsetWidth, h = tile.offsetHeight;
+    const x = tile.offsetLeft, y = tile.offsetTop, k = Math.min(W / w, H / h);
+    mosaic.style.transform = `translate(${(W - k * w) / 2 - k * x}px, ${(H - k * h) / 2 - k * y}px) scale(${k})`;
+  }
+  const clip = document.getElementById('clip');
+  function show(k, s) {
+    const was = i;
+    i = Math.max(0, Math.min(slides.length - 1, k));
+    step = Math.max(0, Math.min(steps(i), s));
+    slides.forEach((el, n) => { el.classList.toggle('on', n === i); });
+    slides[i].classList.toggle('step1', step >= 1);
+    if (slides[i].classList.contains('s3')) {
+      if (step === 0) { mosaic.style.transition = 'none'; zoom(); void mosaic.offsetWidth; mosaic.style.transition = ''; }
+      else zoom();
+    }
+    // the clip on slide 3 plays from the start when the slide opens, and stops when it closes
+    if (slides[i].classList.contains('s3')) { if (was !== i || clip.paused) { if (was !== i) clip.currentTime = 0; clip.play().catch(() => {}); } }
+    else clip.pause();
+    document.getElementById('pos').textContent = `${i + 1} / ${slides.length}`;
+    history.replaceState(null, '', '#' + (i + 1));
+  }
+  const next = () => (step < steps(i) ? show(i, step + 1) : show(i + 1, 0));
+  const prev = () => (step > 0 ? show(i, step - 1) : show(i - 1, steps(Math.max(0, i - 1))));
+  document.addEventListener('keydown', (e) => {
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); next(); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); prev(); }
+    else if (e.key === 'Home') show(0, 0);
+    else if (e.key === 'End') show(slides.length - 1, 0);
+    else if (e.key === 'f' || e.key === 'F') full();
+    else if (e.key === 'd' || e.key === 'D') theme();
+  });
+  function theme() { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'dark' ? 'light' : 'dark'; }
+  function full() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
+  document.getElementById('next').onclick = next;
+  document.getElementById('prev').onclick = prev;
+  document.getElementById('full').onclick = full;
+  document.getElementById('dark').onclick = theme;
+  window.addEventListener('resize', fit);
+  const start = Number((location.hash.match(/^#(\d+)$/) || [])[1]) || 1;
+  fit();
+  window.addEventListener('load', () => { show(start - 1, 0); fit(); });
+  show(start - 1, 0);
+})();
+</script>
+</body>
+</html>
