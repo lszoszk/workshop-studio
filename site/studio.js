@@ -2318,8 +2318,8 @@
     },
   };
 
-  // nine perspectives; each time three of them are drawn, never the three just shown; the first time, the footnotes are one
-  // of them (3.12.2026): the General Comments file has each paragraph's notes, and the model is told of them only on request
+  // nine perspectives; each time three of them are drawn at random, never the three just shown; the footnotes are one of the
+  // nine (3.12.2026): the General Comments file has each paragraph's notes, and the model is told of them only when drawn
   const LENSES = [
     { id: 'first_user', label: 'A first-time user', ask: "a first-time user, judged by Nielsen's usability heuristics: is it clear what the app does, what is happening and what to do next" },
     { id: 'trust', label: 'Can I trust the results?', ask: 'can I trust the results: data quality, meaning accuracy, completeness, consistency, and whether the app says what it leaves out' },
@@ -2333,11 +2333,10 @@
   ];
   function pickLenses() {
     const all = LENSES.filter((l) => l.id !== 'footnotes' || (courseData() || []).includes('gc'));   // only where the file has them
-    const first = !S.lastLenses.length && all.some((l) => l.id === 'footnotes');
-    let pool = all.filter((l) => !S.lastLenses.includes(l.id) && !(first && l.id === 'footnotes'));
+    let pool = all.filter((l) => !S.lastLenses.includes(l.id));
     if (pool.length < 3) pool = all.slice();
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-    S.lastLenses = first ? [...pool.slice(0, 2).map((l) => l.id), 'footnotes'] : pool.slice(0, 3).map((l) => l.id);
+    S.lastLenses = pool.slice(0, 3).map((l) => l.id);
     return S.lastLenses.slice();
   }
 
