@@ -53,7 +53,22 @@ document.documentElement.dataset.theme = new URLSearchParams(location.search).ge
 
   /* 1b one thing to start with */
   .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; margin-top: 40px; }
-  .s1b .three div { font-size: 26px; padding: 30px 30px; }
+  /* 2 the problem, then (one click) three ways to try AI on it */
+  .s1b .two { display: none; } .s1b.step1 .one { display: none; } .s1b.step1 .two { display: inline; }
+  .figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; margin-top: 36px; }
+  .figs b { display: block; font: 400 110px/1 var(--serif); color: var(--red); font-variant-numeric: tabular-nums; }
+  .figs span { display: block; margin-top: 10px; font: 17px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .s1b .lead { margin-top: 44px; font-size: 30px; color: var(--ink); max-width: 1300px; }
+  .s1b .ways { display: none; margin-top: 30px; }
+  .s1b.step1 .figs { display: none; }
+  .s1b.step1 .lead { margin-top: 6px; font-size: 22px; color: var(--muted); }
+  .s1b.step1 .ways { display: grid; }
+  .s1b .ways div { font-size: 25px; padding: 30px 30px; display: flex; flex-direction: column; }
+  .s1b .ways b { font-size: 36px; }
+  .s1b .ways .pick { border: 2px solid var(--red); }
+  .s1b .ways .chip { align-self: flex-start; margin-top: auto; padding: 3px 9px; border-radius: 4px; background: var(--red); color: var(--paper);
+                     font: 600 14px var(--mono); letter-spacing: .04em; }
+  .s1b .ways .pick .chip { margin-top: 18px; }
   .three div { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 24px 26px; font-size: 23px; }
   .three b { display: block; font: 400 40px/1.1 var(--serif); color: var(--red); margin-bottom: 10px; }
 
@@ -99,6 +114,13 @@ document.documentElement.dataset.theme = new URLSearchParams(location.search).ge
   .s3.step1 .tile + .tile { opacity: 1; }
   .s3 .two { display: none; } .s3.step1 .one { display: none; } .s3.step1 .two { display: inline; }
   .s3 p.lead .two { display: none; } .s3.step1 p.lead .two { display: inline; }
+  /* step 1: the one method, as the three principles of the one-pager for the treaty bodies */
+  .principles { display: none; grid-template-columns: repeat(3, 1fr); gap: 26px; margin: -8px 0 0; }
+  .s3.step1 .principles { display: grid; }
+  .principles div { font-size: 18px; line-height: 1.3; color: var(--muted); border-top: 3px solid var(--red); padding-top: 7px; }
+  .s3.step1 p.lead { font-size: 22px; }
+  .s3.step1 .mosaic { row-gap: 6px; }
+  .principles b { color: var(--ink); font-weight: 600; }
 
   /* 5 Venice */
   .venice { display: grid; grid-template-columns: 470px 1fr; gap: 40px; flex: 1; min-height: 0; }
@@ -143,27 +165,38 @@ document.documentElement.dataset.theme = new URLSearchParams(location.search).ge
   <div class="kicker">AI for Human Rights Professionals · Geneva Human Rights Hub · 4 December 2026</div>
   <h1>Human–AI collaboration <em>in practice</em></h1>
   <ul class="day">
-    <li><span class="t">09:30</span><div><b>Introduction</b><span>What AI is, what it is useful for in human rights work, and how we work today. Łukasz Szoszkiewicz</span></div></li>
+    <li><span class="t">09:30</span><div><b>Introduction</b><span>Where AI helps in human rights work, and how we work today. Łukasz Szoszkiewicz</span></div></li>
     <li><span class="t">then</span><div><b>From foundations to application</b><span>Machine learning, NLP and generative AI, and how to stay the expert. Jennifer Victoria Scurrell</span></div></li>
-    <li><span class="t">11:15</span><div><b>Session 8: you build a tool</b><span>In pairs, a small tool on UN human rights data</span></div></li>
+    <li><span class="t">11:15</span><div><b>Session 8: Building Tools for Human Rights Analysis</b><span>In pairs, a small tool on UN human rights data</span></div></li>
   </ul>
   <p class="team">Facilitators: Łukasz Szoszkiewicz (Adam Mickiewicz University, Poznań), Jennifer Victoria Scurrell (University of Zurich, GHRH), Milica Mirković (European University Institute, GHRH), Domenico Zipoli (GHRH), Patrick Reiland (FNF Human Rights Hub)</p>
 </section>
 
-<section class="slide s1b" aria-label="One thing to start with">
-  <div class="kicker">Where to start</div>
-  <h1>Start with one thing: <em>a tool of your own</em></h1>
-  <div class="three">
-    <div><b>In your own words</b>You describe the tool in plain language. The AI model turns your words into code: written instructions that the computer follows step by step.</div>
-    <div><b>AI builds, code runs</b>We use AI only to write the code. Every search afterwards follows those instructions, so the same search always gives the same result.</div>
-    <div><b>No AI model, no internet</b>Once built, the tool needs neither. It works on your laptop, also offline, and you can share it as one file.</div>
+<section class="slide s1b" aria-label="The problem, and three ways to try AI on it" data-steps="1">
+  <div class="kicker"><span class="one">The problem</span><span class="two">Where to start</span></div>
+  <h1><span class="one">188 General Comments, <em>one Ctrl+F at a time</em></span><span class="two">Does AI help here? <em>Three ways to try</em></span></h1>
+  <div class="figs">
+    <div><b>188</b><span>General Comments and Recommendations</span></div>
+    <div><b>10</b><span>committees, 1972 to 2026</span></div>
+    <div><b>~1,700</b><span>pages, about 830,000 words</span></div>
+  </div>
+  <p class="lead">Ctrl+F searches one PDF at a time, finds only the exact string, and leaves the symbol and the paragraph number to you.</p>
+  <div class="three ways">
+    <div><b>Ask a chatbot</b>It answers from what it learnt in training, so it may paraphrase a paragraph or invent its number. Good for a first orientation, if you check every quotation.</div>
+    <div><b>Upload the PDFs and ask</b>It answers from your files, but in its own words: it may still paraphrase or miss a paragraph, and the same question can get a different answer.</div>
+    <div class="pick"><b>Build a tool</b>You describe it in plain language and the AI model writes the code once. The code then searches all 7,304 paragraphs the same way every time, with the symbol and the paragraph number.<span class="chip">Today, Session 8</span></div>
   </div>
 </section>
 
 <section class="slide s3" aria-label="One tool, then six" data-steps="1">
   <div class="kicker"><span class="one">One example</span><span class="two">Six tools, one method</span></div>
   <h1><span class="one">The exact words of the treaty bodies, <em>with their source</em></span><span class="two">Six tools, <em>one method</em></span></h1>
-  <p class="lead"><span class="one">UN Human Rights Database: paragraph-level search across General Comments, jurisprudence and Special Procedures.</span><span class="two">Each tool was built the same way: clean data, an AI model that writes the code, and a person who checks the result. What made them work was not programming but knowing the material: which paragraph counts, how a citation reads, and what must never be paraphrased.</span></p>
+  <p class="lead"><span class="one">UN Human Rights Database: paragraph-level search across General Comments, jurisprudence and Special Procedures.</span><span class="two">What made them work was not programming but knowing the material.</span></p>
+  <div class="principles">
+    <div><b>No answer is generated.</b> Only the verbatim text of the documents.</div>
+    <div><b>The paragraph is the unit.</b> Or the recommendation, or the vote: each with its symbol and number, copied in one click.</div>
+    <div><b>One click from the source.</b> Each result links to the official record.</div>
+  </div>
   <div class="frame"><div class="mosaic" id="mosaic">
     <a class="tile" href="https://lszoszk.github.io/generalcomments/" target="_blank" rel="noopener"><video id="clip" src="geneva-intro/unhrdb-search.mp4" poster="geneva-intro/unhrdb-search.jpg" muted loop playsinline preload="auto" aria-label="UN Human Rights Database: typing best interests of the child, and the paragraphs that contain it, each with its symbol and paragraph number"></video><span class="name">UN Human Rights Database</span><span class="tags">structure · find by words · count</span></a>
     <a class="tile" href="https://lszoszk.github.io/UnitedNations_recommendations/" target="_blank" rel="noopener"><img src="geneva-intro/tool-uhri.jpg" alt="UHRI+: recommendations on the right of peaceful assembly, on a map"><span class="name">UHRI+</span><span class="tags">sort by theme · count</span></a>
@@ -173,52 +206,6 @@ document.documentElement.dataset.theme = new URLSearchParams(location.search).ge
     <a class="tile" href="https://lszoszk.github.io/travaux-preparatoires/" target="_blank" rel="noopener"><img src="geneva-intro/tool-travaux.jpg" alt="UN Travaux Préparatoires: speeches on democratic society in the Covenant debates"><span class="name">UN Travaux Préparatoires</span><span class="tags">structure from scans · speech by speech</span></a>
   </div></div>
   <p class="src"><span class="two">All six are open and free at <a href="https://lszoszk.github.io/tools/" target="_blank" rel="noopener">lszoszk.github.io/tools</a>.</span></p>
-</section>
-
-<section class="slide s2" aria-label="What AI is, and where it helps" data-steps="1">
-  <div class="kicker">Foundations</div>
-  <h1>What AI is, and <em>where it helps</em></h1>
-  <div class="found">
-    <div>
-      <svg viewBox="0 0 520 520" role="img" aria-label="Nested circles: AI contains machine learning, which contains deep learning, which contains generative AI, which contains large language models">
-        <circle cx="260" cy="260" r="255" fill="var(--red-1)" stroke="var(--rule)"/>
-        <circle cx="260" cy="300" r="205" fill="var(--red-2)"/>
-        <circle cx="260" cy="335" r="160" fill="var(--red-3)"/>
-        <circle cx="260" cy="365" r="112" fill="var(--red-4)"/>
-        <circle cx="260" cy="395" r="58" fill="var(--red)"/>
-        <text x="260" y="62">Artificial intelligence</text>
-        <text x="260" y="136">Machine learning</text>
-        <text x="260" y="214">Deep learning</text>
-        <text x="260" y="292" class="inner">Generative AI</text>
-        <text x="260" y="402" class="inner">LLMs</text>
-      </svg>
-      <ul class="defs">
-        <li><b>AI</b>: software that can find patterns, predict or create content.</li>
-        <li><b>Machine learning</b>: finds patterns in examples and uses them on new material.</li>
-        <li><b>Deep learning</b>: machine learning with several processing layers.</li>
-        <li><b>Generative AI</b>: produces text, images or sound.</li>
-        <li><b>LLM</b>: a large AI model trained on extensive text.</li>
-      </ul>
-      <p class="yours">The tool you build today is code that searches by words and counts (rows 1 and 2). The AI model worked once, when it wrote the code, and it does not answer when you search, so the same search gives the same result every time.</p>
-    </div>
-    <div>
-      <table class="tasks">
-        <thead><tr><th></th><th>Task</th><th>What it does</th><th>Which AI</th><th>Example</th></tr></thead>
-        <tbody>
-          <tr class="uses"><td class="n">1</td><td class="t">Find by words<span class="chip">✓ your tool</span></td><td>The exact paragraph with its symbol.</td><td class="ai">no AI</td><td class="ex">UN Human Rights Database</td></tr>
-          <tr class="uses"><td class="n">2</td><td class="t">Count and compare<span class="chip">✓ your tool</span></td><td>How many paragraphs, votes or recommendations, by year or by body.</td><td class="ai">no AI</td><td class="ex">UN Human Rights Database</td></tr>
-          <tr><td class="n">3</td><td class="t">Sort</td><td>Classify by theme or by finding.</td><td class="ai">machine learning</td><td class="ex">UHRI+, African Charter Researcher</td></tr>
-          <tr><td class="n">4</td><td class="t">Find by meaning</td><td>Paragraphs that say the same in other words.</td><td class="ai">deep learning</td><td class="ex">HUDOC Researcher</td></tr>
-          <tr><td class="n">5</td><td class="t">Structure</td><td>From PDFs and scans to data: paragraphs, speeches, dates.</td><td class="ai">NLP; deep learning to read scans</td><td class="ex">UN Travaux Préparatoires</td></tr>
-          <tr><td class="n">6</td><td class="t">Translate</td><td>Make other languages searchable, and check against the original.</td><td class="ai">LLM (generative AI)</td><td class="ex">African Charter Researcher</td></tr>
-          <tr class="build-row"><td class="n">7</td><td class="t">Build<span class="chip">once</span></td><td>An AI model writes the code of a tool, and the tool then works without it.</td><td class="ai">LLM (generative AI)</td><td class="ex">Today, Session 8</td></tr>
-          <tr><td class="n">8</td><td class="t">Write</td><td>An AI model drafts or summarizes, but it paraphrases and may invent quotes, so check every one.</td><td class="ai">LLM (generative AI)</td><td class="ex">Last, and with care</td></tr>
-        </tbody>
-      </table>
-      <div class="scale"><span>↑ easier to check</span><span>harder to check ↓</span></div>
-    </div>
-  </div>
-  <p class="src">Adapted from a slide by Domenico Zipoli (Geneva Human Rights Hub). Sources: Mirković and Scurrell, <i>AI Decoded</i> (2025); OECD, explanatory memorandum on the AI-system definition (2024).</p>
 </section>
 
 <section class="slide s5" aria-label="Venice">
@@ -272,6 +259,62 @@ document.documentElement.dataset.theme = new URLSearchParams(location.search).ge
   <p class="help">This is all for now, and we build the tool together after the break. If something does not work, raise your hand, and please keep the studio open in your browser until then.</p>
 </section>
 
+<section class="slide s1 s8" aria-label="Session 8">
+  <div class="kicker">AI for Human Rights Professionals · Session 8 · 11:15–12:45</div>
+  <h1>Building Tools for <em>Human Rights Analysis</em></h1>
+  <ul class="day">
+    <li><span class="t">11:15</span><div><b>What AI is, and where it helps</b><span>The map behind the six tools, and what your tool uses.</span></div></li>
+    <li><span class="t">then</span><div><b>You build a tool, in pairs</b><span>Data, prompt, plan, build, test and improve: the steps of the studio.</span></div></li>
+    <li><span class="t">last</span><div><b>Show it and take it home</b><span>Your tool on the projector, and the take-home kit.</span></div></li>
+  </ul>
+</section>
+
+<section class="slide s2" aria-label="What AI is, and where it helps" data-steps="1">
+  <div class="kicker">Foundations</div>
+  <h1>What AI is, and <em>where it helps</em></h1>
+  <div class="found">
+    <div>
+      <svg viewBox="0 0 520 520" role="img" aria-label="Nested circles: AI contains machine learning, which contains deep learning, which contains generative AI, which contains large language models">
+        <circle cx="260" cy="260" r="255" fill="var(--red-1)" stroke="var(--rule)"/>
+        <circle cx="260" cy="300" r="205" fill="var(--red-2)"/>
+        <circle cx="260" cy="335" r="160" fill="var(--red-3)"/>
+        <circle cx="260" cy="365" r="112" fill="var(--red-4)"/>
+        <circle cx="260" cy="395" r="58" fill="var(--red)"/>
+        <text x="260" y="62">Artificial intelligence</text>
+        <text x="260" y="136">Machine learning</text>
+        <text x="260" y="214">Deep learning</text>
+        <text x="260" y="292" class="inner">Generative AI</text>
+        <text x="260" y="402" class="inner">LLMs</text>
+      </svg>
+      <ul class="defs">
+        <li><b>AI</b>: software that can find patterns, predict or create content.</li>
+        <li><b>Machine learning</b>: finds patterns in examples and uses them on new material.</li>
+        <li><b>Deep learning</b>: machine learning with several processing layers.</li>
+        <li><b>Generative AI</b>: produces text, images or sound.</li>
+        <li><b>LLM</b>: a large AI model trained on extensive text.</li>
+      </ul>
+      <p class="yours">The tool you build today is code that searches by words and counts (rows 1 and 2). The AI model worked once, when it wrote the code, and it does not answer when you search, so the same search gives the same result every time.</p>
+    </div>
+    <div>
+      <table class="tasks">
+        <thead><tr><th></th><th>Task</th><th>What it does</th><th>Which AI</th><th>Example</th></tr></thead>
+        <tbody>
+          <tr class="uses"><td class="n">1</td><td class="t">Find by words<span class="chip">✓ your tool</span></td><td>The exact paragraph with its symbol.</td><td class="ai">no AI</td><td class="ex">UN Human Rights Database</td></tr>
+          <tr class="uses"><td class="n">2</td><td class="t">Count and compare<span class="chip">✓ your tool</span></td><td>How many paragraphs, votes or recommendations, by year or by body.</td><td class="ai">no AI</td><td class="ex">UN Human Rights Database</td></tr>
+          <tr><td class="n">3</td><td class="t">Sort</td><td>Classify by theme or by finding.</td><td class="ai">machine learning</td><td class="ex">UHRI+, African Charter Researcher</td></tr>
+          <tr><td class="n">4</td><td class="t">Find by meaning</td><td>Paragraphs that say the same in other words.</td><td class="ai">deep learning</td><td class="ex">HUDOC Researcher</td></tr>
+          <tr><td class="n">5</td><td class="t">Structure</td><td>From PDFs and scans to data: paragraphs, speeches, dates.</td><td class="ai">NLP; deep learning to read scans</td><td class="ex">UN Travaux Préparatoires</td></tr>
+          <tr><td class="n">6</td><td class="t">Translate</td><td>Make other languages searchable, and check against the original.</td><td class="ai">LLM (generative AI)</td><td class="ex">African Charter Researcher</td></tr>
+          <tr class="build-row"><td class="n">7</td><td class="t">Build<span class="chip">once</span></td><td>An AI model writes the code of a tool, and the tool then works without it.</td><td class="ai">LLM (generative AI)</td><td class="ex">Today, Session 8</td></tr>
+          <tr><td class="n">8</td><td class="t">Write</td><td>An AI model drafts or summarizes, but it paraphrases and may invent quotes, so check every one.</td><td class="ai">LLM (generative AI)</td><td class="ex">Last, and with care</td></tr>
+        </tbody>
+      </table>
+      <div class="scale"><span>↑ easier to check</span><span>harder to check ↓</span></div>
+    </div>
+  </div>
+  <p class="src">Adapted from a slide by Domenico Zipoli (Geneva Human Rights Hub). Sources: Mirković and Scurrell, <i>AI Decoded</i> (2025); OECD, explanatory memorandum on the AI-system definition (2024).</p>
+</section>
+
 <section class="slide s9" aria-label="Continue on your own">
   <div class="kicker">At the end of Session 8</div>
   <h1>Continue <em>on your own</em></h1>
@@ -284,7 +327,7 @@ document.documentElement.dataset.theme = new URLSearchParams(location.search).ge
 
 </div>
 </div>
-<nav class="ctl" aria-label="Slides"><button type="button" id="prev" aria-label="Previous">‹</button><span id="pos">1 / 8</span><button type="button" id="next" aria-label="Next">›</button><button type="button" id="full" aria-label="Full screen">F</button><button type="button" id="dark" aria-label="Dark or light">D</button></nav>
+<nav class="ctl" aria-label="Slides"><button type="button" id="prev" aria-label="Previous">‹</button><span id="pos">1 / 9</span><button type="button" id="next" aria-label="Next">›</button><button type="button" id="full" aria-label="Full screen">F</button><button type="button" id="dark" aria-label="Dark or light">D</button></nav>
 <script>
 (function () {
   'use strict';

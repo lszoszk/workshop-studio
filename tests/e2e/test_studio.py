@@ -663,27 +663,44 @@ def test_geneva_highlight_examples_fill_the_message_box(base_url, browser, fake_
 
 
 def test_the_introductions_slides_step_through_and_zoom_out(base_url, browser):
-    """slides/geneva-intro.html (3.12.2026): eight slides, arrows and the address's #n; the third shows one tool, and its
-    one step zooms out to the six (the other tiles appear only then); the screenshots are all there."""
+    """slides/geneva-intro.html (3.12.2026): nine slides, arrows and the address's #n; the third shows one tool, and its
+    one step zooms out to the six (the other tiles appear only then); Session 8 has its own title slide, then the methods
+    (Jennifer's talk covers them in Session 7); the screenshots are all there."""
     ctx = browser.new_context(viewport={"width": 1600, "height": 900})
     page = ctx.new_page()
+    page.goto(base_url + "slides/geneva-intro.html#2")                # the problem first; one click: three ways to try AI on it
+    page.wait_for_selector(".slide.s1b.on")
+    assert "one Ctrl+F at a time" in page.inner_text(".s1b h1") and not page.is_visible(".s1b .ways")
+    page.keyboard.press("ArrowRight")
+    page.wait_for_selector(".slide.s1b.on.step1 .ways")
+    assert page.locator(".s1b .ways > div").count() == 3 and "Three ways to try" in page.inner_text(".s1b h1")
+    assert not page.is_visible(".s1b .figs") and "Today, Session 8" in page.inner_text(".s1b .ways .pick")
     page.goto(base_url + "slides/geneva-intro.html#3")
+    page.reload()                                                       # a new #n alone does not reload the deck
     page.wait_for_selector(".slide.s3.on")
-    assert page.locator(".slide").count() == 8 and page.inner_text("#pos") == "3 / 8"
+    assert page.locator(".slide").count() == 9 and page.inner_text("#pos") == "3 / 9"
     assert page.evaluate("() => getComputedStyle(document.querySelectorAll('.s3 .tile')[1]).opacity") == "0"
     # the first tile is a clip of the search (typing, then the paragraphs); it plays here and stops on the next slide
     assert page.get_attribute("#clip", "src") == "geneva-intro/unhrdb-search.mp4"
     assert page.request.get(base_url + "slides/geneva-intro/unhrdb-search.mp4").ok
     page.keyboard.press("ArrowRight")
     page.wait_for_selector(".slide.s3.on.step1")
-    assert page.inner_text("#pos") == "3 / 8" and "Six tools" in page.inner_text(".s3 h1")
+    assert page.inner_text("#pos") == "3 / 9" and "Six tools" in page.inner_text(".s3 h1")
+    assert [b.split(".")[0] for b in page.locator(".s3 .principles b").all_inner_texts()] == [
+        "No answer is generated", "The paragraph is the unit", "One click from the source"]   # the one method
     page.keyboard.press("ArrowRight")
     page.wait_for_function("() => location.hash === '#4'")
-    assert page.evaluate("() => document.getElementById('clip').paused")
+    assert page.evaluate("() => document.getElementById('clip').paused") and page.is_visible(".s5")   # then Venice
+    page.goto(base_url + "slides/geneva-intro.html#7")
+    page.reload()
+    page.wait_for_selector(".slide.s8.on")
+    assert "Session 8" in page.text_content(".s8 .kicker") and page.inner_text("#pos") == "7 / 9"
+    page.keyboard.press("ArrowRight")
+    page.wait_for_function("() => location.hash === '#8'")
     assert not page.is_visible(".s2 .yours")                   # the methods; one click: what your tool uses, the model once
     page.keyboard.press("ArrowRight")
     page.wait_for_selector(".s2.step1 .yours")
-    assert page.locator(".s2 .chip:visible").count() == 3 and page.inner_text("#pos") == "4 / 8"
+    assert page.locator(".s2 .chip:visible").count() == 3 and page.inner_text("#pos") == "8 / 9"
     broken = page.evaluate("() => [...document.images].filter((i) => !i.complete || !i.naturalWidth).map((i) => i.src)")
     assert broken == [], broken
     # dark for the projector (a bright room), ?theme=light or D for light; the wall too
