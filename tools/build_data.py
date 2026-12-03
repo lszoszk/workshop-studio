@@ -218,6 +218,8 @@ def gc_corpus():
             "doc_url": d.get("link", ""),
             "text": p.get("text", ""),
             "cited_articles": [f"{a['treaty']} art. {a['article']}" for a in p.get("citedArticles") or []],
+            # the paragraph's footnotes (3.12.2026); [[fn:n]] in text marks where note n is cited
+            "footnotes": [{"n": f.get("n"), "text": f.get("text", "")} for f in p.get("footnotes") or []],
         })
     return {
         "dataset": "gc",

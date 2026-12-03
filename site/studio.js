@@ -998,6 +998,18 @@
     return { key, kind: e ? e.kind : 'csv', own: true, label: e ? e.name : 'a file you removed', blurb: '' };
   };
   const attachedBefore = () => new Set([...S.versions, ...S.talk, ...(S.planning ? [S.planning] : [])].flatMap((t) => t.files || []));
+  // The General Comments file has each paragraph's footnotes (3.12.2026), but the model's description of the file does not
+  // name them, so apps are built as before. A message that asks about footnotes (or quotes a [[fn:n]] mark) gets this
+  // note, and the model can show them; the note is in What left this laptop like any message.
+  const FOOTNOTE_ASK = /footnote|\[\[fn|\bfn ?:? ?\d/i;
+  const FOOTNOTE_NOTE = '(Studio note on the file: in WORKSHOP_DATA.gc every record also has `footnotes`, the paragraph\'s footnotes ' +
+    'as a list of `{n, text}` (empty when it has none), from the UN Human Rights Database. In `text`, `[[fn:n]]` marks where ' +
+    'footnote n is cited. Show a footnote\'s text exactly as the file has it; a few marks have no note in the file, so show ' +
+    'the number alone there and never write a text for it.)';
+  function footnoteNote(text, files = []) {
+    const gc = (courseData() || []).includes('gc') || files.includes('gc') || attachedBefore().has('gc');
+    return gc && FOOTNOTE_ASK.test(text) ? '\n\n' + FOOTNOTE_NOTE : '';
+  }
 
   function addFile(key) {
     S.draft.add(key);
@@ -1217,7 +1229,7 @@
     await shelfLoad();
     const hits = CFG.briefCard && !plan && !S.versions.length ? [] : shelfSearch(userText);   // a chat before the first app: no shelf
     const asTyped = userText + files.map((k) => '\n\n' + attachLine(k)).join('');
-    const sent = asTyped + shelfBlock(hits) + chatNote(plan);
+    const sent = asTyped + footnoteNote(userText, files) + shelfBlock(hits) + chatNote(plan);
     const messages = buildMessages(parent, sent);
     const images = opts.images || [];   // only this message carries them; later requests send the words alone
     if (images.length) messages[messages.length - 1].images = images.map(({ media_type, data }) => ({ media_type, data }));
@@ -3373,7 +3385,8 @@
     const hits = shelfSearch(text);
     const mine = freeBrief(pl.p) ? `My prompt:\n${pl.brief}\n\n` + (h.by === 'you' ? 'I edited this plan myself; keep my edits and change only what I ask.\n\n' : '') : '';
     const content = `Here is the plan for an app I am about to build (version ${h.version}):\n\n${planText(h.plan)}\n\n${mine}${text}\n\n` +
-      'Reply with the whole revised plan in Markdown, with the same headings, and nothing else: no code, no comment before or after it.' + shelfBlock(hits);
+      'Reply with the whole revised plan in Markdown, with the same headings, and nothing else: no code, no comment before or after it.' +
+      footnoteNote(text) + shelfBlock(hits);
     const messages = [{ role: 'user', content }];
     const m = planMsg(label);
     if (hits.length) m.step(shelfStep(hits));
@@ -4341,10 +4354,13 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
+  // a list in one cell: "a; b", and a footnote as its number and text
+  const listCell = (v) => v.map((x) => (x && typeof x === 'object' ? [x.n, x.text].filter((y) => y != null).join(' ') : x)).join('; ');
+
   // one row per record; lists joined with "; ", and each State's vote spelt out
   function csvOf(key, d) {
     const cell = (v) => {
-      const s = v == null ? '' : Array.isArray(v) ? v.join('; ') : String(v);
+      const s = v == null ? '' : Array.isArray(v) ? listCell(v) : String(v);
       return /[",\r\n;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     };
     let cols = Object.keys(d.records[0]);
@@ -4364,7 +4380,8 @@
     gc: [['id', 'a code for the paragraph, unique in the file'], ['symbol', 'the UN document symbol, as stored; a few hold two documents'],
       ['paragraph', 'the paragraph number inside that document'], ['committee', 'the treaty body that adopted it'], ['year', 'the year it was adopted'],
       ['title', 'the full title of the General Comment'], ['short_title', 'a shorter title, to tell documents apart'], ['doc_url', 'the document at the United Nations'],
-      ['text', 'the paragraph, word for word'], ['cited_articles', 'the treaty articles it cites (often empty)']],
+      ['text', 'the paragraph, word for word; [[fn:12]] marks where footnote 12 is cited'], ['cited_articles', 'the treaty articles it cites (often empty)'],
+      ['footnotes', 'the paragraph\'s footnotes, each with its number and text (empty when it has none)']],
   };
 
   // "The same record, two ways": the first record as a spreadsheet row and as JSON, and the whole file's size in each,
@@ -4372,7 +4389,7 @@
   // the first records one way at a time, behind a switch: JSON, as the file stores them, or a spreadsheet, as Excel shows them
   function insideViews(recs) {
     const cols = Object.keys(recs[0]);
-    const cut = (t) => { t = Array.isArray(t) ? t.join('; ') : String(t == null ? '' : t); return t.length > 36 ? t.slice(0, 36).trimEnd() + '…' : t; };   // clipped, as Excel shows a long cell
+    const cut = (t) => { t = Array.isArray(t) ? listCell(t) : String(t == null ? '' : t); return t.length > 36 ? t.slice(0, 36).trimEnd() + '…' : t; };   // clipped, as Excel shows a long cell
     return '<div class="seg inside-seg" role="tablist" aria-label="Show the records as">' +
       '<button type="button" role="tab" data-v="json" aria-selected="true">JSON</button>' +
       '<button type="button" role="tab" data-v="sheet" aria-selected="false">Excel</button></div>' +

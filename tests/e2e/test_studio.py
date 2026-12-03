@@ -619,6 +619,7 @@ def test_geneva_file_drawer_switches_json_and_excel(base_url, browser):
     assert tab("sheet") == "true" and tab("json") == "false"
     assert page.is_visible("#drawerBody .sheet") and not page.is_visible("#drawerBody pre.json-view")
     assert page.locator("#drawerBody .sheet thead th").all_inner_texts() == [""] + list(gc[0])
+    assert "footnotes" in page.locator("#drawerBody dl.fields dt").all_inner_texts() and "[object Object]" not in page.inner_text("#drawerBody")
     assert page.locator("#drawerBody .sheet tbody tr").count() == 3
     row = dict(zip(gc[0], page.locator("#drawerBody .sheet tbody tr").first.locator("td").all_inner_texts()))
     assert [row["symbol"], row["paragraph"], row["committee"], row["year"]] == [gc[0]["symbol"], str(gc[0]["paragraph"]), gc[0]["committee"], str(gc[0]["year"])]
@@ -2580,7 +2581,7 @@ def test_the_prompt_card_is_on_the_stage_and_the_box_is_a_chat(base_url, browser
     view = page.inner_text("#drawerBody")
     assert f"{len(gc):,} paragraphs" in view and page.locator("#drawerBody pre.json-view").first.inner_text().count('"symbol"') == 3
     assert page.locator("#drawerBody pre.json-view .tk-attr").count() >= 30 and page.locator("#drawerBody pre.json-view").first.inner_text().startswith("[\n  {")
-    assert page.locator("#drawerBody dt").all_inner_texts() == ["id", "symbol", "paragraph", "committee", "year", "title", "short_title", "doc_url", "text", "cited_articles"]
+    assert page.locator("#drawerBody dt").all_inner_texts() == ["id", "symbol", "paragraph", "committee", "year", "title", "short_title", "doc_url", "text", "cited_articles", "footnotes"]
     assert page.locator('#drawerBody a[href^="https://huggingface.co/datasets/"]').count() == 1 and page.is_visible("#insideCsv")
     page.click("#drawerClose")
     plan_through(page)
@@ -3329,6 +3330,26 @@ def test_a_skipped_step_can_be_undone(base_url, browser):
     ctx.close()
 
 
+def test_geneva_footnotes_reach_the_model_only_when_asked(base_url, browser, fake_api):
+    """3.12.2026: gc.json has each paragraph's footnotes, but the model's description of the file does not name them, so apps
+    are built as before; a message about footnotes (or one that quotes a [[fn:n]] mark) carries the studio's note on the
+    field, and any other message does not."""
+    api, calls = fake_api
+    ctx = browser.new_context(viewport={"width": 1366, "height": 800})
+    page = ctx.new_page()
+    page.goto(base_url + f"?api={api}&course=geneva&planpace=1&reset=1#s=TEST22")
+    g1_started(page)
+    n = len(calls)
+    page.fill("#input", "Hi, how are you? What does [[fn:12]] mean in a paragraph, and where is its footnote?")
+    page.click("#sendBtn")
+    page.wait_for_function("() => /I'm well, thank you/.test(document.getElementById('log').textContent) && document.getElementById('building').hidden", timeout=20000)
+    asked = calls[-1]["messages"][-1]["content"]
+    assert len(calls) == n + 1 and asked.startswith("Hi, how are you? What does [[fn:12]] mean in a paragraph, and where is its footnote?")
+    assert "(Studio note on the file: in WORKSHOP_DATA.gc every record also has `footnotes`" in asked and "never write a text for it" in asked
+    assert calls[-1].get("datasets") == ["gc"]
+    ctx.close()
+
+
 def test_geneva_box_is_a_chat_before_the_first_app(base_url, browser, fake_api):
     """Live: a question in the message box before the prompt is sent goes to the model as a chat, with the studio's note
     that there is no app yet (an app comes only from the prompt and its plan); the answer is shown, no planning starts and
@@ -3351,6 +3372,7 @@ def test_geneva_box_is_a_chat_before_the_first_app(base_url, browser, fake_api):
     assert "Never tell them to drag or attach a file" in asked and "The paragraphs stay in English" in asked
     assert "You are Claude Sonnet 5.5, by Anthropic, made in USA" in asked and "Their next step: look inside the file." in asked
     assert calls[-1].get("datasets") == ["gc"] and "Reference shelf excerpts" not in asked   # only Geneva's file; no shelf in a chat
+    assert "Studio note on the file" not in asked                       # no word of footnotes: the model is not told of them
     page.click("#takeHomeBtn")                                           # What left this laptop: this course's file, not another's
     page.click("#aboutTraceBtn")
     trace = page.inner_text("#drawerBody")
