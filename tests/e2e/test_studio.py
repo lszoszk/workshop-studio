@@ -15,6 +15,7 @@ reference shelf's excerpts going out with a message.
 ?planpace=1 plays a planning session's notes in one second instead of 80 seconds.
 """
 import functools
+import os
 import http.server
 import urllib.parse
 import importlib.util
@@ -236,10 +237,17 @@ def pw():
 
 @pytest.fixture(scope="module")
 def browser(pw):
-    try:
-        b = pw.chromium.launch()
-    except Exception:
-        b = pw.chromium.launch(channel="chrome")
+    # STUDIO_BROWSER=chrome|msedge|firefox|webkit runs the tests in another browser (3.12.2026: the check before Geneva)
+    which = os.environ.get("STUDIO_BROWSER", "")
+    if which in ("chrome", "msedge"):
+        b = pw.chromium.launch(channel=which)
+    elif which in ("firefox", "webkit"):
+        b = getattr(pw, which).launch()
+    else:
+        try:
+            b = pw.chromium.launch()
+        except Exception:
+            b = pw.chromium.launch(channel="chrome")
     yield b
     b.close()
 
