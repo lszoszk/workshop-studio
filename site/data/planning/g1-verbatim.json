@@ -62,7 +62,7 @@
    "options": [
     {
      "label": "Exact phrase",
-     "description": "Only paragraphs that contain \"best interests child\" with those three words next to each other, in this order.",
+     "description": "Only paragraphs with these three words next to each other, in this order. Here that finds none, because the texts say \"best interests of the child\".",
      "fragments": [
       {
        "section": "q1",
@@ -162,7 +162,7 @@
    "options": [
     {
      "label": "Paragraphs",
-     "description": "One list of all of them in the order of the file, with the matching words highlighted.",
+     "description": "One list, committee by committee and General Comment by General Comment, as the file stores them, with the matching words highlighted.",
      "default": true,
      "fragments": [
       {
