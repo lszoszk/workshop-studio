@@ -740,6 +740,14 @@ body.basic.own-ok .fcard.own.adv, body.basic.own-ok .fcard.add-own.adv { display
 .room-dot { position: absolute; top: -3px; right: -9px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 /* the facilitator's message: a card at the top of the chat column, in the flow (it pushes the conversation down and never
    covers it or the app's toolbar; audit, 2.12.2026); the label and × on one line, the text, then All messages */
+.cheat-pdf { margin: 10px 0 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
+.cheat-pdf > span { font-size: 13px; color: var(--muted); }
+.cheat-pdf .row { display: flex; gap: 8px; }
+.cheat-pdf input { flex: 1; min-width: 0; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
+.cheat-pdf .primary { padding: 6px 12px; }
+.cheat-pdf .cheat-msg { margin: 0; font-size: 14px; }
+.cheat-pdf .cheat-msg:empty { display: none; }
+.cheat-pdf a { font-weight: 600; }
 .room-strip { flex: none; margin: 10px 12px 0; display: grid; grid-template-columns: 1fr auto; grid-template-areas: "lab x" "text text" "open open";
   gap: 4px 8px; padding: 9px 10px 9px 12px; border-radius: 8px; background: var(--accent-soft); border-left: 4px solid var(--accent); color: var(--ink); }
 .room-strip[hidden] { display: none; }
