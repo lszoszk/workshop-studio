@@ -100,7 +100,7 @@
       advanced: false, wallWithoutAdvanced: true, ignoreLevel: true, ownSession: null, askDirect: false, tour: true, pace: 25,
       files: ['gc'], planBrief: false, event: 'event_geneva', feedbackHint: null, improveSwap: false, courseLink: false, look: false, progress: true, briefCard: true, insideFile: true,
       keepModel: true, ideas: true, signWall: true, dataFirst: true, highlights: true, cheatsheet: true, slides: 'slides/geneva-intro.html',
-      elsewhere: true,   // the footer's "Copilot / ChatGPT": the same seven steps there, with two films (3.12.2026)
+      elsewhere: true,   // About's "In Copilot or ChatGPT": the same seven steps there, with two films (3.12.2026)
       // About's tools: today's data first, then the kit's At home exercise (HRC votes), then the rest (3.12.2026)
       toolOrder: ['UN Human Rights Database', 'HRC Voting', 'UHRI+', 'Travaux préparatoires', 'HUDOC Researcher'],
       gallery: 'geneva',   // the top bar's Gallery opens gallery/?course=geneva: this session's app, built by its two models
@@ -1643,7 +1643,7 @@
     const m = S.config.models[S.model] || {};
     return {
       version: (document.querySelector('script[src^="studio.js"]') || {}).src?.split('v=')[1] || '',
-      session: S.session, route: S.route ? S.route.id : '', model: m.label || S.model || '', country: S.country || '',
+      session: S.session, route: S.route ? S.route.id : '', model: m.label || S.model || '', country: CFG.country ? S.country || '' : '',   // no Kenya where a course has no countries (3.12.2026)
       app: v ? `v${v.n} · ${titleOf(v.html)}${v.promptId ? ' · ' + v.promptId : ''} · ${v.label || ''}` : 'no app yet',
       error: S.lastAppError || '', browser: navigator.userAgent.replace(/^Mozilla\/5\.0 /, ''), screen: `${innerWidth}×${innerHeight}`,
     };
@@ -1658,8 +1658,8 @@
       if (d.returnValue !== 'send' || !text) return;
       const base = S.route && S.route.type === 'server' ? S.route.base : (S.config.routes.find((r) => r.type === 'server') || {}).base;
       try {
-        const res = await fetch(base + '/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ seat: S.seatCode || null, text, context: ctx }) });
+        const res = await fetch(base + '/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' },   // the box unticked: the words alone
+          body: JSON.stringify({ seat: S.seatCode || null, text, context: $('feedbackWithCtx').checked ? ctx : {} }) });
         if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'not sent');
         $('feedbackText').value = '';
         note('<b>Thank you.</b> Your message went to the facilitator.');
@@ -4481,9 +4481,6 @@
     $('footWho').innerHTML = `Made by ${link(a.url, `<b>${esc(a.name)}</b>`)}, ${link(a.place_url, esc(a.place))}`;
     $('advBtn').hidden = !CFG.advanced;
     $('cheatBtn').hidden = !CFG.cheatsheet;
-    $('elsewhereBtn').hidden = !CFG.elsewhere;
-    $('slidesLink').hidden = !CFG.slides;   // the introduction's slides (3.12.2026), in a tab of their own
-    if (CFG.slides) $('slidesLink').href = CFG.slides;
     Eggs.boot();
     $('wallBtn').classList.toggle('adv', !CFG.wallWithoutAdvanced);   // with no Advanced the wall is for everyone
     renderTheme();
@@ -4575,7 +4572,7 @@
     $('drawerBody').innerHTML = `
       <h4>Take your work home</h4>
       <p>One file for when the studio is not the place to work: every workshop request, ready to paste into your own chatbot (Claude, ChatGPT, Gemini, Copilot) or LM Arena; a place to paste its answer and run the app on the workshop data${CFG.country ? ' for ' + esc(S.country) : ''}, with no internet; and your own apps from today.</p>
-      <div class="row"><button type="button" class="primary" id="kitBtn">Download the take-home kit</button>${CFG.elsewhere ? '<button type="button" class="ghost" id="aboutElsewhereBtn">In Copilot or ChatGPT</button>' : ''}</div>
+      <div class="row about-take"><button type="button" class="primary" id="kitBtn">Download the take-home kit</button>${CFG.elsewhere ? '<button type="button" class="ghost" id="aboutElsewhereBtn">In Copilot or ChatGPT</button>' : ''}${CFG.slides ? `<a class="ghost" id="aboutSlidesLink" href="${CFG.slides}" target="_blank" rel="noopener">Slides</a>` : ''}</div>
       <h4>What left this laptop</h4>
       <p>Every request sent to a model so far, word for word, and what stayed here.</p>
       <div class="row"><button type="button" class="ghost" id="aboutTraceBtn">What left this laptop</button></div>
@@ -5201,7 +5198,6 @@
   $('takeHomeBtn').onclick = takeFurther;
   $('tourBtn').onclick = () => Tour.start();
   $('cheatBtn').onclick = openCheatsheet;
-  $('elsewhereBtn').onclick = openElsewhere;
   $('feedbackBtn').onclick = openFeedback;
   $('themeBtn').onclick = toggleTheme;
   $('genevaBtn').onclick = () => Eggs.toggle();

@@ -745,22 +745,35 @@ def test_the_cheatsheet_is_in_geneva_only(base_url, browser):
     form.locator("button").click()
     page.wait_for_selector(".cheat-pdf .cheat-msg a[download]", timeout=20000)
     assert form.locator(".cheat-msg a").first.get_attribute("href").startswith("blob:")
-    assert page.is_visible("#slidesLink") and page.get_attribute("#slidesLink", "href") == "slides/geneva-intro.html"
+    page.click("#takeHomeBtn")                                            # the slides: in About since 3.12.2026, not the footer
+    assert page.is_visible("#aboutSlidesLink") and page.get_attribute("#aboutSlidesLink", "href") == "slides/geneva-intro.html"
     page.goto(base_url + "?course=full&via=replay&planpace=1&country=Kenya")
     started(page)
-    assert not page.is_visible("#cheatBtn") and not page.is_visible("#slidesLink")
+    assert not page.is_visible("#cheatBtn")
+    page.click("#takeHomeBtn")
+    assert page.locator("#aboutSlidesLink").count() == 0
     ctx.close()
 
 
 def test_geneva_shows_the_same_steps_in_copilot_or_chatgpt(base_url, browser, tmp_path):
-    """The footer's "In Copilot or ChatGPT" (Geneva only, 3.12.2026) opens the seven steps from data/elsewhere.md, with the
+    """About's "In Copilot or ChatGPT" (Geneva only, 3.12.2026) opens the seven steps from data/elsewhere.md, with the
     two films recorded that day, gc.json to download and the prompt to copy: the prompt card's blocks, with the data shown
-    as two records and an app that opens the file itself. The take-home kit carries the same prompt and saves gc.json."""
+    as two records and an app that opens the file itself. About puts the kit first and Geneva's tools in its order; the
+    take-home kit carries the same prompt and saves gc.json."""
     ctx = browser.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True)
     page = ctx.new_page()
     page.goto(base_url + G1)
     g1_started(page)
-    page.click("#elsewhereBtn")
+    assert page.locator("#foot").get_by_text("Copilot").count() == 0      # in About, not the footer
+    page.click("#feedbackBtn")                                             # Feedback: no country in a course without countries
+    page.locator("#feedbackDialog summary").click()
+    assert "model" in page.inner_text("#feedbackCtx") and "country" not in page.inner_text("#feedbackCtx")
+    page.click("#feedbackDialog button[value=cancel]")
+    page.click("#takeHomeBtn")                                             # About: the kit first, the tools in Geneva's order
+    assert page.locator("#drawerBody > h4").all_inner_texts()[:3] == ["Take your work home", "What left this laptop", "Tools built this way"]
+    assert page.locator("#drawerBody .tool-grid h4").all_inner_texts()[:2] == ["UN Human Rights Database", "HRC Voting"]
+    assert not page.is_visible("#startOverBtn")                            # folded under More
+    page.click("#aboutElsewhereBtn")
     assert page.inner_text("#drawerTitle") == "The same steps in Copilot or ChatGPT"
     page.wait_for_selector("#drawerBody .elsewhere video", timeout=10000)
     srcs = page.locator("#drawerBody video").evaluate_all("vs => vs.map(v => v.getAttribute('src'))")
@@ -774,12 +787,6 @@ def test_geneva_shows_the_same_steps_in_copilot_or_chatgpt(base_url, browser, tm
         if not block.startswith(("BEFORE YOU BUILD", "LIMITS")):
             assert block in prompt, block                                  # the card's other blocks, word for word
     assert "THE DATA" in prompt and "The app opens gc.json from my computer with a button" in prompt
-    page.click("#takeHomeBtn")                                             # About: the kit first, the tools in Geneva's order
-    assert page.locator("#drawerBody > h4").all_inner_texts()[:3] == ["Take your work home", "What left this laptop", "Tools built this way"]
-    assert page.locator("#drawerBody .tool-grid h4").all_inner_texts()[:2] == ["UN Human Rights Database", "HRC Voting"]
-    assert not page.is_visible("#startOverBtn")                            # folded under More
-    page.click("#aboutElsewhereBtn")
-    assert page.inner_text("#drawerTitle") == "The same steps in Copilot or ChatGPT"
     page.click("#takeHomeBtn")
     with page.expect_download(timeout=60000) as dl:
         page.click("#kitBtn")
@@ -795,7 +802,8 @@ def test_geneva_shows_the_same_steps_in_copilot_or_chatgpt(base_url, browser, tm
     assert d2.value.suggested_filename == "gc.json" and gc["count"] == len(gc["records"]) == 7304
     page.goto(base_url + "?course=full&via=replay&planpace=1&country=Kenya")
     started(page)
-    assert not page.is_visible("#elsewhereBtn")
+    page.click("#takeHomeBtn")
+    assert page.locator("#aboutElsewhereBtn").count() == 0
     ctx.close()
 
 
@@ -1368,6 +1376,12 @@ def test_a_tester_sends_feedback_with_its_context(base_url, browser, fake_api):
     payload = json.dumps(sent)
     assert sent["context"]["version"] and "v1" in sent["context"]["app"]
     assert "<!doctype" not in payload.lower() and "WORKSHOP_DATA" not in payload   # no app code, no data
+    page.click("#feedbackBtn")                                            # the box unticked (3.12.2026): the words alone
+    page.uncheck("#feedbackWithCtx")
+    page.fill("#feedbackText", "Without the details, please")
+    page.click("#feedbackSend")
+    page.wait_for_function("() => document.getElementById('log').innerText.split('Thank you').length > 2")
+    assert FEEDBACK[-1]["text"] == "Without the details, please" and FEEDBACK[-1]["context"] == {}
     ctx.close()
 
 

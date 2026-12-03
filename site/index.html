@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex, nofollow">
 <script src="gate.js"></script>
 <script>try { const t = localStorage.getItem('ws:theme'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
-<link rel="stylesheet" href="studio.css?v=2026-12-03f"></head>
+<link rel="stylesheet" href="studio.css?v=2026-12-03h"></head>
 <body>
 <!-- a phone that scanned the badge's QR code gets this instead of the studio -->
 <div class="handoff" id="handoff" hidden>
@@ -186,8 +186,6 @@
     <button type="button" class="linkish" id="feedbackBtn">Feedback</button>
     <button type="button" class="linkish" id="tourBtn">Tour</button>
     <button type="button" class="linkish" id="cheatBtn" hidden>Cheatsheet</button>
-    <button type="button" class="linkish" id="elsewhereBtn" hidden title="The same seven steps in Microsoft 365 Copilot Chat or ChatGPT">Copilot / ChatGPT</button>
-    <a class="linkish" id="slidesLink" href="slides/geneva-intro.html" target="_blank" rel="noopener" hidden>Slides</a>
     <button type="button" class="linkish" id="takeHomeBtn">About</button>
     <button type="button" class="linkish" id="advBtn" aria-pressed="false" title="Show more requests and tools: your own files, the wiki, Suggest improvements, Plan mode on or off, New tab, Send to wall">Advanced: off</button>
     <button type="button" class="linkish" id="genevaBtn" aria-pressed="false" hidden>Geneva: off</button>
@@ -228,8 +226,9 @@
   <form method="dialog" id="feedbackForm">
     <h2>Tell us what happened</h2>
     <p>What did you try, what did you expect, and what did you see? It goes to the facilitator, not to a model.</p>
-    <textarea id="feedbackText" aria-label="What happened" rows="5" maxlength="3000" placeholder="e.g. I clicked a pin in the wiki and the PDF opened on the wrong page"></textarea>
-    <details class="feedback-ctx"><summary>Sent with it</summary><ul id="feedbackCtx"></ul></details>
+    <textarea id="feedbackText" aria-label="What happened" rows="5" maxlength="3000" placeholder="e.g. I searched for a phrase I know and the app found nothing"></textarea>
+    <label class="feedback-opt"><input type="checkbox" id="feedbackWithCtx" checked><span>Also send the page's details: they help find the problem. Never your messages, files or apps.</span></label>
+    <details class="feedback-ctx"><summary>See the details</summary><ul id="feedbackCtx"></ul></details>
     <p class="err" id="feedbackErr" hidden></p>
     <div class="row">
       <button value="cancel" class="ghost">Cancel</button>
@@ -243,6 +242,6 @@
 <script src="tour.js?v=2026-12-03e"></script>
 <script src="own-files.js?v=2026-12-03e"></script>
 <script src="kit.js?v=2026-12-03e"></script>
-<script src="studio.js?v=2026-12-03f"></script>
+<script src="studio.js?v=2026-12-03h"></script>
 </body>
 </html>
