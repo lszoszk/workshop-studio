@@ -100,6 +100,9 @@
       advanced: false, wallWithoutAdvanced: true, ignoreLevel: true, ownSession: null, askDirect: false, tour: true, pace: 25,
       files: ['gc'], planBrief: false, event: 'event_geneva', feedbackHint: null, improveSwap: false, courseLink: false, look: false, progress: true, briefCard: true, insideFile: true,
       keepModel: true, ideas: true, signWall: true, dataFirst: true, highlights: true, cheatsheet: true, slides: 'slides/geneva-intro.html',
+      elsewhere: true,   // the footer's "Copilot / ChatGPT": the same seven steps there, with two films (3.12.2026)
+      // About's tools: today's data first, then the kit's At home exercise (HRC votes), then the rest (3.12.2026)
+      toolOrder: ['UN Human Rights Database', 'HRC Voting', 'UHRI+', 'Travaux préparatoires', 'HUDOC Researcher'],
       gallery: 'geneva',   // the top bar's Gallery opens gallery/?course=geneva: this session's app, built by its two models
       eggs: true,      // the footer's "Geneva" switch and its five quiet extras (see 'Geneva's quiet extras')
       backup: true,   // the backup plan: recorded mode covers the whole session (see 'Recorded mode in Geneva')
@@ -2142,7 +2145,10 @@
       const used = [...new Set(leaves.flatMap(({ v, vs }) => chainOf(v, vs).flatMap((x) => x.files || [])).filter((k) => S.own[k] || S.index.datasets[k]))];
       const datasets = {};
       for (const k of new Set([...CFG.kit.data, ...used])) datasets[k] = await dataParsed(k);
-      const html = Kit.page(await getText('kit/kit.html'), { chart: S.chart, runtime: S.runtime, datasets, meta: { country: CFG.country ? S.country : '', built }, steps, apps });
+      // In Copilot or ChatGPT: the kit carries the same prompt as the footer's page (data/elsewhere.md), and saves gc.json
+      let elsewhere = '';
+      if (CFG.elsewhere && datasets.gc) { try { elsewhere = ((await getText('data/elsewhere.md')).match(/```\n([\s\S]*?)\n```/) || [])[1] || ''; } catch (e) { /* the kit goes without it */ } }
+      const html = Kit.page(await getText('kit/kit.html'), { chart: S.chart, runtime: S.runtime, datasets, meta: { country: CFG.country ? S.country : '', built, elsewhere }, steps, apps });
       const blob = new Blob([html], { type: 'text/html' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -4475,6 +4481,7 @@
     $('footWho').innerHTML = `Made by ${link(a.url, `<b>${esc(a.name)}</b>`)}, ${link(a.place_url, esc(a.place))}`;
     $('advBtn').hidden = !CFG.advanced;
     $('cheatBtn').hidden = !CFG.cheatsheet;
+    $('elsewhereBtn').hidden = !CFG.elsewhere;
     $('slidesLink').hidden = !CFG.slides;   // the introduction's slides (3.12.2026), in a tab of their own
     if (CFG.slides) $('slidesLink').href = CFG.slides;
     Eggs.boot();
@@ -4492,6 +4499,29 @@
       if (intro) intro.after(cheatPdfForm());
     } catch (e) {
       $('drawerBody').innerHTML = '<p>The cheatsheet could not be loaded. Try again in a moment.</p>';
+    }
+  }
+
+  // The same seven steps in Microsoft 365 Copilot Chat or ChatGPT (3.12.2026), so the method goes home with the room: text
+  // in data/elsewhere.md, two films recorded that day, the file to download and the prompt to copy. Tested in both: the
+  // whole 8 MB file filled a free ChatGPT conversation, so the chatbot sees two records and the app opens the file itself.
+  async function openElsewhere() {
+    openDrawer('The same steps in Copilot or ChatGPT');
+    $('drawerBody').innerHTML = '<p>Loading…</p>';
+    try {
+      const films = '<div class="films">' + [['copilot', 'Microsoft 365 Copilot Chat', '1:41'], ['chatgpt', 'ChatGPT, free plan', '1:27']]
+        .map(([k, name, len]) => `<figure><figcaption><b>${name}</b> · ${len}</figcaption><video controls preload="none" playsinline poster="files/geneva-${k}.jpg" src="files/geneva-${k}.mp4"></video></figure>`).join('') + '</div>';
+      const file = '<div class="row elsewhere-tools"><a class="ghost" href="data/gc.json" download="gc.json">Download gc.json (8 MB)</a>' +
+        '<button type="button" class="primary" id="elsewhereCopy">Copy the prompt</button></div>';
+      $('drawerBody').innerHTML = `<div class="cheatsheet elsewhere answer-md">${md(await getText('data/elsewhere.md'), true)
+        .replace('<p>{{films}}</p>', films).replace('<p>{{file}}</p>', file)}</div>`;
+      $('elsewhereCopy').onclick = async () => {
+        const t = $('drawerBody').querySelector('pre.md-code').textContent;
+        try { await navigator.clipboard.writeText(t); $('elsewhereCopy').textContent = 'Copied'; } catch (e) { $('elsewhereCopy').textContent = 'Select it below and copy'; }
+        setTimeout(() => { $('elsewhereCopy').textContent = 'Copy the prompt'; }, 2000);
+      };
+    } catch (e) {
+      $('drawerBody').innerHTML = '<p>This page could not be loaded. Try again in a moment.</p>';
     }
   }
 
@@ -4538,14 +4568,23 @@
   function takeFurther() {
     const a = S.config.author;
     openDrawer('About');
+    // Hick's law (3.12.2026): what a participant takes away first, with the one primary button; then the record of what
+    // left; then the tools, small; the rest folded under More. A course may put its tools in its own order (toolOrder).
+    const rank = (t) => { const i = (CFG.toolOrder || []).indexOf(t.name); return i < 0 ? 99 : i; };
+    const tools = a.tools.slice().sort((x, y) => rank(x) - rank(y));
     $('drawerBody').innerHTML = `
-      <p>${esc(a.line)} These open tools were built the way you built your app today: a model writes the code, the code does the counting, and a person checks it.</p>
-      ${a.tools.map((t) => `<div class="tool-card"><h4><a href="${t.url}" target="_blank" rel="noopener">${esc(t.name)}</a></h4>
-        <p>${esc(t.blurb)}${t.with ? ` With ${esc(t.with)}.` : ''}</p>
-        <div class="row"><a href="${t.url}" target="_blank" rel="noopener">Open the tool</a> · <a href="${t.repo}" target="_blank" rel="noopener">Source code</a></div></div>`).join('')}
-      <h4>The take-home kit</h4>
+      <h4>Take your work home</h4>
       <p>One file for when the studio is not the place to work: every workshop request, ready to paste into your own chatbot (Claude, ChatGPT, Gemini, Copilot) or LM Arena; a place to paste its answer and run the app on the workshop data${CFG.country ? ' for ' + esc(S.country) : ''}, with no internet; and your own apps from today.</p>
-      <div class="row"><button type="button" class="primary" id="kitBtn">Download the take-home kit</button></div>
+      <div class="row"><button type="button" class="primary" id="kitBtn">Download the take-home kit</button>${CFG.elsewhere ? '<button type="button" class="ghost" id="aboutElsewhereBtn">In Copilot or ChatGPT</button>' : ''}</div>
+      <h4>What left this laptop</h4>
+      <p>Every request sent to a model so far, word for word, and what stayed here.</p>
+      <div class="row"><button type="button" class="ghost" id="aboutTraceBtn">What left this laptop</button></div>
+      <h4>Tools built this way</h4>
+      <p>${esc(a.line)} These open tools were built the way you built your app today: a model writes the code, the code does the counting, and a person checks it.</p>
+      <div class="tool-grid">${tools.map((t) => `<div class="tool-card"><h4><a href="${t.url}" target="_blank" rel="noopener">${esc(t.name)}</a></h4>
+        <p>${esc(t.blurb)}${t.with ? ` With ${esc(t.with)}.` : ''}</p>
+        <a class="src" href="${t.repo}" target="_blank" rel="noopener">Source code</a></div>`).join('')}</div>
+      <details class="about-more" id="aboutMore"><summary>More: the method at home, a new conversation, what the studio records</summary>
       <h4>Take the method home</h4>
       <p>Point an AI coding assistant (Claude Code, Codex, Antigravity, Cursor) at one of these public repositories. Ask for a review first, then make one change at a time and check it.</p>
       <label>Repository <select id="tfRepo">${a.tools.map((t) => `<option value="${t.repo}">${esc(t.name)}</option>`).join('')}</select></label>
@@ -4561,12 +4600,10 @@
           <button type="button" class="danger" id="startOverYes">Clear everything and start again</button>
           <button type="button" class="ghost" id="startOverNo">Cancel</button></div>
       </div>
-      <h4>What left this laptop</h4>
-      <p>Every request sent to a model so far, word for word, and what stayed here.</p>
-      <div class="row"><button type="button" class="ghost" id="aboutTraceBtn">What left this laptop</button></div>
       <h4>What this studio records</h4>
       <p class="caution">To improve the workshop, the studio records what you do: which steps you pick, which model answers, how long it takes and what fails. It never records your messages, your files, your apps or anything from the data. Add <code>?notrack=1</code> to the address to switch it off in this browser.</p>
-      <p>${esc(a.name)} · ${link(a.url, 'website')} · ${link(a.orcid, 'ORCID')} · ${link(a.github, 'GitHub')}</p>`;
+      <p>${esc(a.name)} · ${link(a.url, 'website')} · ${link(a.orcid, 'ORCID')} · ${link(a.github, 'GitHub')}</p>
+      </details>`;
     const fill = () => {
       $('tfPrompt').value = `You are reviewing an open-source research tool for human rights work: ${$('tfRepo').value}
 
@@ -4578,6 +4615,7 @@
     fill();
     $('tfRepo').onchange = fill;
     $('kitBtn').onclick = (e) => downloadKit(e.currentTarget);
+    if ($('aboutElsewhereBtn')) $('aboutElsewhereBtn').onclick = openElsewhere;
     // two deliberate steps (26.11.2026): the button opens what will be lost and a way to save the app; only the second clears
     $('startOverBtn').onclick = () => {
       $('startOverAsk').hidden = false;
@@ -5163,6 +5201,7 @@
   $('takeHomeBtn').onclick = takeFurther;
   $('tourBtn').onclick = () => Tour.start();
   $('cheatBtn').onclick = openCheatsheet;
+  $('elsewhereBtn').onclick = openElsewhere;
   $('feedbackBtn').onclick = openFeedback;
   $('themeBtn').onclick = toggleTheme;
   $('genevaBtn').onclick = () => Eggs.toggle();
@@ -5189,7 +5228,7 @@
   $('downloadBtn').onclick = () => { closeMenu(); download(); };
   $('wallBtn').onclick = () => { closeMenu(); sendToWall(); };
   $('kitMenuBtn').onclick = (e) => { downloadKit(e.currentTarget.querySelector('b')).then(closeMenu); };
-  $('newConvBtn').onclick = () => { closeMenu(); takeFurther(); $('startOverBtn').click(); };   // About, at its first of two steps
+  $('newConvBtn').onclick = () => { closeMenu(); takeFurther(); $('aboutMore').open = true; $('startOverBtn').click(); };   // About, at its first of two steps
   $('drawerClose').onclick = () => { $('drawer').hidden = true; };
   $('roomBtn').onclick = () => Room.open();
   $('roomOpen').onclick = () => Room.open();

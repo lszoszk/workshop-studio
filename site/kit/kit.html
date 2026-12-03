@@ -69,6 +69,20 @@ a { color: var(--red); }
 
   <details id="appsBox" hidden open><summary>Your apps from the studio</summary><div id="apps"></div></details>
 
+  <details id="elsewhereBox" hidden><summary>In Copilot or ChatGPT, without this page</summary>
+    <p class="note">Tested on 3 December 2026 in Microsoft 365 Copilot Chat and in free ChatGPT: both built a working finder this way.</p>
+    <ol>
+      <li><b>Data.</b> <button type="button" class="ghost" id="saveGc">Save gc.json</button> Keep it on your laptop; do not attach it (the 8 MB file filled a free ChatGPT conversation).</li>
+      <li><b>Prompt.</b> Copy the prompt below, put your topic in, and paste it. The chatbot sees two records; the app opens gc.json itself.</li>
+      <li><b>Plan.</b> Change it, or approve it: <i>I approve the plan. Build it now as one HTML file that I can download and open in my browser.</i></li>
+      <li><b>Build.</b> ChatGPT gives a file to download. Copilot saves it in your OneDrive: open the link, then <i>Download</i>.</li>
+      <li><b>Test.</b> Open the file in your browser, choose gc.json, and search for a phrase you know.</li>
+      <li><b>Improve.</b> One change in the same chat, then download the new file.</li>
+    </ol>
+    <textarea id="elsewherePrompt" readonly style="height:120px"></textarea>
+    <div class="row"><button type="button" id="elsewhereCopy">Copy the prompt</button></div>
+  </details>
+
   <details><summary>What runs here</summary>
     <p class="note">The workshop data is inside this file:</p><ul class="data" id="datalist"></ul>
     <p class="note">An app runs in a sealed frame: it cannot reach the internet, and nothing you do here leaves this computer. AI buttons inside an app only work in the studio.</p>
@@ -94,6 +108,23 @@ a { color: var(--red); }
   let doc = '', frame = null;
 
   $('kicker').textContent = 'Garage Research · take-home kit' + (META.country ? ' · ' + META.country : '') + (META.built ? ' · ' + META.built : '');
+  // In Copilot or ChatGPT (3.12.2026): the prompt of the studio's footer page, and the General Comments saved as gc.json
+  if (META.elsewhere && DATA.gc) {
+    $('elsewhereBox').hidden = false;
+    $('elsewherePrompt').value = META.elsewhere;
+    $('elsewhereCopy').onclick = async () => {
+      try { await navigator.clipboard.writeText(META.elsewhere); } catch (e) { $('elsewherePrompt').select(); document.execCommand('copy'); }
+      $('elsewhereCopy').textContent = 'Copied';
+      setTimeout(() => { $('elsewhereCopy').textContent = 'Copy the prompt'; }, 2000);
+    };
+    $('saveGc').onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(DATA.gc)], { type: 'application/json' }));
+      a.download = 'gc.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    };
+  }
   $('datalist').innerHTML = Object.keys(DATA).map((k) => `<li><code>WORKSHOP_DATA.${esc(k)}</code>: ${esc(DATA[k].title || k)}${DATA[k].count != null ? ` (${Number(DATA[k].count).toLocaleString('en')})` : ''}</li>`).join('');
 
   // the requests, by session; a follow-up goes into the same conversation as the request before it

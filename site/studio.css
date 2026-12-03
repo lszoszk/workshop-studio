@@ -507,6 +507,14 @@ body.prompting .work { --chat-default: clamp(420px, 44vw, 640px); }
 .tool-card h4 { margin: 0 0 2px; }
 .tool-card p { font-size: 14px; color: var(--muted); }
 .tool-card .row { margin-top: 6px; font-size: 14px; }
+/* About: the tools as small tiles, two to a row; the name opens the tool (3.12.2026: the cards took the whole drawer) */
+.tool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin: 8px 0 14px; }
+.tool-grid .tool-card { padding: 7px 10px 8px; display: flex; flex-direction: column; }
+.tool-grid .tool-card h4 { font-size: 15px; }
+.tool-grid .tool-card p { font-size: 12.5px; line-height: 1.35; margin: 2px 0 4px; flex: 1; }
+.tool-grid .tool-card .src { font-size: 12px; color: var(--muted); }
+.about-more { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 8px; }
+.about-more > summary { cursor: pointer; font-size: 14px; color: var(--muted); }
 .prompt-box { position: relative; }
 .prompt-box textarea { width: 100%; min-height: 170px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--surface); font: 13px/1.5 var(--mono); resize: vertical; }
 .caution { font-size: 14px; background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px; padding: 8px 10px; }
@@ -516,6 +524,7 @@ body.prompting .work { --chat-default: clamp(420px, 44vw, 640px); }
 .foot a { color: var(--muted); text-decoration: none; }
 .foot a:hover { color: var(--accent); text-decoration: underline; }
 .foot-who b { color: var(--ink); font-weight: 600; }
+.foot-who { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* on a small screen the name gives way, not the buttons (3.12.2026) */
 .foot-links { overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; }
 .foot-end { display: flex; gap: 14px; flex: none; }
 .foot .linkish { font-size: 13px; }
@@ -748,6 +757,16 @@ body.basic.own-ok .fcard.own.adv, body.basic.own-ok .fcard.add-own.adv { display
 .cheat-pdf .cheat-msg { margin: 0; font-size: 14px; }
 .cheat-pdf .cheat-msg:empty { display: none; }
 .cheat-pdf a { font-weight: 600; }
+/* In Copilot or ChatGPT (3.12.2026): two films, the file and the prompt; the prompt wraps, since its JSON lines are long */
+.elsewhere .films { display: grid; gap: 10px; margin: 8px 0 12px; }
+.elsewhere figure { margin: 0; }
+.elsewhere figcaption { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.elsewhere figcaption b { color: var(--ink); }
+.elsewhere video { width: 100%; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.elsewhere-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 8px; }
+.elsewhere-tools a.ghost { display: inline-flex; align-items: center; padding: 6px 12px; text-decoration: none; }
+.elsewhere-tools .primary { padding: 6px 12px; }
+.elsewhere pre.md-code { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow-y: auto; font-size: 12px; }
 .room-strip { flex: none; margin: 10px 12px 0; display: grid; grid-template-columns: 1fr auto; grid-template-areas: "lab x" "text text" "open open";
   gap: 4px 8px; padding: 9px 10px 9px 12px; border-radius: 8px; background: var(--accent-soft); border-left: 4px solid var(--accent); color: var(--ink); }
 .room-strip[hidden] { display: none; }

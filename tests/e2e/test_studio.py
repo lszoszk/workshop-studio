@@ -735,6 +735,53 @@ def test_the_cheatsheet_is_in_geneva_only(base_url, browser):
     ctx.close()
 
 
+def test_geneva_shows_the_same_steps_in_copilot_or_chatgpt(base_url, browser, tmp_path):
+    """The footer's "In Copilot or ChatGPT" (Geneva only, 3.12.2026) opens the seven steps from data/elsewhere.md, with the
+    two films recorded that day, gc.json to download and the prompt to copy: the prompt card's blocks, with the data shown
+    as two records and an app that opens the file itself. The take-home kit carries the same prompt and saves gc.json."""
+    ctx = browser.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True)
+    page = ctx.new_page()
+    page.goto(base_url + G1)
+    g1_started(page)
+    page.click("#elsewhereBtn")
+    assert page.inner_text("#drawerTitle") == "The same steps in Copilot or ChatGPT"
+    page.wait_for_selector("#drawerBody .elsewhere video", timeout=10000)
+    srcs = page.locator("#drawerBody video").evaluate_all("vs => vs.map(v => v.getAttribute('src'))")
+    assert srcs == ["files/geneva-copilot.mp4", "files/geneva-chatgpt.mp4"] and all((SITE / s).stat().st_size > 100000 for s in srcs)
+    body = page.inner_text("#drawerBody")
+    assert "{{" not in body and "Seven steps" in body and "What leaves your laptop" in body
+    assert page.get_attribute("#drawerBody a[download]", "href") == "data/gc.json"
+    prompt = page.inner_text("#drawerBody pre.md-code")
+    card = next(p for p in json.loads((SITE / "data/prompts.json").read_text())["prompts"] if p["id"] == "g1-verbatim")["prompt"]
+    for block in card.split("\n\n"):
+        if not block.startswith(("BEFORE YOU BUILD", "LIMITS")):
+            assert block in prompt, block                                  # the card's other blocks, word for word
+    assert "THE DATA" in prompt and "The app opens gc.json from my computer with a button" in prompt
+    page.click("#takeHomeBtn")                                             # About: the kit first, the tools in Geneva's order
+    assert page.locator("#drawerBody > h4").all_inner_texts()[:3] == ["Take your work home", "What left this laptop", "Tools built this way"]
+    assert page.locator("#drawerBody .tool-grid h4").all_inner_texts()[:2] == ["UN Human Rights Database", "HRC Voting"]
+    assert not page.is_visible("#startOverBtn")                            # folded under More
+    page.click("#aboutElsewhereBtn")
+    assert page.inner_text("#drawerTitle") == "The same steps in Copilot or ChatGPT"
+    page.click("#takeHomeBtn")
+    with page.expect_download(timeout=60000) as dl:
+        page.click("#kitBtn")
+    kit = tmp_path / dl.value.suggested_filename
+    dl.value.save_as(kit)
+    p = ctx.new_page()
+    p.goto(kit.as_uri())
+    p.click("#elsewhereBox summary")
+    assert p.input_value("#elsewherePrompt").startswith("GOAL AND WHY") and "THE DATA" in p.input_value("#elsewherePrompt")
+    with p.expect_download(timeout=20000) as d2:
+        p.click("#saveGc")
+    gc = json.loads(Path(d2.value.path()).read_text())
+    assert d2.value.suggested_filename == "gc.json" and gc["count"] == len(gc["records"]) == 7304
+    page.goto(base_url + "?course=full&via=replay&planpace=1&country=Kenya")
+    started(page)
+    assert not page.is_visible("#elsewhereBtn")
+    ctx.close()
+
+
 def test_the_geneva_tour_starts_once_and_points_at_the_progress_bar(base_url, browser):
     """On a first visit (a browser that is not automated, which the test pretends to be) Geneva's tour starts by itself,
     lights the seven-step bar on its second step and the data card on its third, and does not come back after a reload;
@@ -2310,6 +2357,7 @@ def test_start_over_clears_the_work_and_keeps_the_settings(base_url, browser):
     assert page.locator("#sessionSwitch button").count() == 3                 # still the Venice course
     send(page, DASHBOARD, "uhri", 1)
     page.click("#takeHomeBtn")
+    page.click("#aboutMore summary")                                          # folded under More since 3.12.2026
     page.click("#startOverBtn")                                               # step 1 only says what goes, and offers to save
     assert page.is_visible("#startOverAsk") and page.is_visible("#startOverSave") and page.locator("#versions [data-v]").count() == 1
     page.click("#startOverNo")                                                # Cancel changes nothing
