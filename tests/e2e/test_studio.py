@@ -471,7 +471,7 @@ def test_geneva_drive_turns_while_the_model_works(base_url, browser):
     page.fill("#briefTopic", "freedom of expression online")
     send_prompt(page)
     page.wait_for_selector(".msg .thought .egg.drive", timeout=20000)
-    page.locator(".msg .thought .egg.drive").first.click()
+    page.locator(".msg .thought .egg.drive").first.click(force=True)   # it turns, so it is never "stable" for Playwright in Firefox
     assert page.locator(".fact-pop a").get_attribute("href") == "https://en.wikipedia.org/wiki/Geneva_drive"
     assert "turns steady rotation into single steps" in page.inner_text(".fact-pop")
     page.keyboard.press("Escape")
@@ -1611,6 +1611,7 @@ def test_geneva_gallery_is_its_app_by_its_two_models(base_url, browser):
     assert page.inner_text("#askText").startswith("When I write a submission on the rights of the child")
     assert all("course=geneva" in h for h in page.eval_on_selector_all(".card a.btn:not([href$='.plan.html'])", "as => as.map(a => a.getAttribute('href'))"))
     page.goto(base_url + "gallery/view.html?app=glm-eu%2Fg1-verbatim&course=geneva")
+    page.wait_for_function("() => document.getElementById('what').textContent !== 'Loading…'", timeout=20000)   # Firefox loads the page sooner
     assert page.inner_text("#what") == "GLM-5.3 · Verbatim finder for General Comments"
     page.frame_locator("#frame").get_by_text(re.compile(r"7,?304")).first.wait_for(timeout=20000)   # the whole file, in the app
     page.goto(base_url + "gallery/")                          # the other courses: every exercise, as before
