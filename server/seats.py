@@ -155,10 +155,13 @@ class Seats:
         r = self.db.execute("SELECT COALESCE(SUM(cost),0) s FROM usage WHERE day=?", (dt.date.today().isoformat(),))
         return float(r.fetchone()["s"])
 
-    def spent_on(self, model: str, host: str) -> float:
-        """All that one route has cost, every day: the Anthropic cap is a total, not a daily limit."""
-        r = self.db.execute("SELECT COALESCE(SUM(cost),0) s FROM usage WHERE model=? AND host=?", (model, host))
-        return float(r.fetchone()["s"])
+    def spent_on(self, model: str, host: str, since: str | None = None) -> float:
+        """What one route has cost: every day, or since a moment (an ISO time, as the usage table writes it). The
+        Anthropic cap counts from the moment the Claude key was pasted: that key's account is what it protects."""
+        q, args = "SELECT COALESCE(SUM(cost),0) s FROM usage WHERE model=? AND host=?", [model, host]
+        if since:
+            q, args = q + " AND ts >= ?", args + [since]
+        return float(self.db.execute(q, args).fetchone()["s"])
 
     def hit(self, code: str, now: float | None = None) -> int:
         """Count a request against the seat's window. Returns 0 if allowed, else seconds to wait."""

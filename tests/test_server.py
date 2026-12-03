@@ -825,19 +825,32 @@ def test_claude_goes_straight_to_anthropic(env):
     assert env.fake.requests == []                                   # nothing went to OpenRouter
 
 
-def test_anthropic_cap_sends_claude_to_its_fallback(env):
+def claude_via_openrouter(env, r):
+    """The answer came from the same Claude through OpenRouter (Amazon Bedrock): not a fallback to another model."""
+    u = next(d for e, d in events(r.text) if e == "usage")
+    assert u["model"] == "claude" and "fallback_from" not in u and u["host"] == "Amazon Bedrock" and u["zdr"] is True
+    assert env.fake.requests[-1]["model"] == "anthropic/claude-sonnet-5.5"
+
+
+def test_anthropic_cap_sends_claude_through_openrouter(env):
     env.seats.record("GHJKMN", model="claude", host="anthropic", purpose="build", cost=15.0)   # the cap is shared by all seats
-    ev = events(env.client.post("/studio-api/chat", json=body(model="claude")).text)
-    u = next(d for e, d in ev if e == "usage")
-    assert u["model"] == "mistral" and u["fallback_from"] == "claude" and u["zdr"] is True
+    r = env.client.post("/studio-api/chat", json=body(model="claude"))
+    claude_via_openrouter(env, r)
     assert env.fake.anthropic_requests == []
 
 
-def test_an_anthropic_error_falls_back_and_never_leaks(env):
+def test_the_cap_counts_from_the_moment_the_key_was_pasted(env):
+    """The cap protects the pasted key's account: what an earlier key spent (Venice, in November) does not count."""
+    env.seats.db.execute("INSERT INTO usage(ts, day, seat, model, host, purpose, cost) VALUES"
+                         "('2026-11-01T10:00:00', '2026-11-01', 'GHJKMN', 'claude', 'anthropic', 'build', 50.0)")
+    r = env.client.post("/studio-api/chat", json=body(model="claude"))
+    assert r.status_code == 200 and len(env.fake.anthropic_requests) == 1 and env.fake.requests == []
+
+
+def test_an_anthropic_error_goes_to_claude_through_openrouter_and_never_leaks(env):
     env.fake.anthropic_replies.append(500)
     r = env.client.post("/studio-api/chat", json=body(model="claude"))
-    u = next(d for e, d in events(r.text) if e == "usage")
-    assert u["model"] == "mistral" and u["fallback_from"] == "claude"
+    claude_via_openrouter(env, r)
     assert SECRET not in r.text
 
 
@@ -1044,29 +1057,45 @@ def test_no_fallback_retries_a_429_and_answers_from_claude(env):
     assert u["model"] == "claude" and "fallback_from" not in u
 
 
-def test_no_fallback_a_persistent_429_is_model_busy(env, caplog):
+def test_no_fallback_a_429_storm_goes_to_claude_through_openrouter(env, caplog):
+    """Anthropic's rate or ramp limit (429) on the pasted key: a short retry, then the same Claude through OpenRouter
+    answers (3.12.2026), never another model."""
     env.fake.anthropic_replies.extend([429] * 20)
+    with caplog.at_level(logging.INFO, logger="studio"):
+        r = env.client.post("/studio-api/chat", json=claude_body(fallback=False))
+    assert r.status_code == 200 and len(env.fake.anthropic_requests) >= 1
+    claude_via_openrouter(env, r)
+    assert '"rerouted": true' in caplog.text and SECRET not in caplog.text and SECRET not in r.text
+
+
+def test_no_fallback_both_routes_busy_is_model_busy(env, caplog):
+    env.fake.anthropic_replies.extend([429] * 20)
+    for _ in range(10):
+        env.fake.stream(status=402, error=IN_FLIGHT)
     with caplog.at_level(logging.INFO, logger="studio"):
         r = env.client.post("/studio-api/chat", json=claude_body(fallback=False))
     assert r.status_code == 503 and r.headers["retry-after"] == "30"
     assert r.json() == {"error": "The model is busy right now. Try again in a minute, or use the other model.", "code": "model_busy"}
-    assert len(env.fake.anthropic_requests) >= 2 and env.fake.requests == []      # retried, and Mistral never asked
+    assert {q["model"] for q in env.fake.requests} == {"anthropic/claude-sonnet-5.5"}   # Claude on both routes, never Mistral
     assert '"status": "busy"' in caplog.text and SECRET not in caplog.text and SECRET not in r.text
 
 
-def test_no_fallback_a_529_overloaded_is_model_busy(env):
+def test_no_fallback_a_529_overloaded_and_a_busy_openrouter_is_model_busy(env):
     env.fake.anthropic_replies.extend([529] * 20)
+    for _ in range(10):
+        env.fake.stream(status=402, error=IN_FLIGHT)
     r = env.client.post("/studio-api/chat", json=claude_body(fallback=False))
-    assert r.status_code == 503 and r.json()["code"] == "model_busy" and env.fake.requests == []
+    assert r.status_code == 503 and r.json()["code"] == "model_busy"
 
 
-def test_no_fallback_a_500_is_model_failed_without_a_retry(env, caplog):
+def test_no_fallback_both_routes_failing_is_model_failed(env, caplog):
     env.fake.anthropic_replies.extend([500, 200])
+    env.fake.stream(status=500)
     with caplog.at_level(logging.INFO, logger="studio"):
         r = env.client.post("/studio-api/chat", json=claude_body(fallback=False))
     assert r.status_code == 502 and "retry-after" not in r.headers
     assert r.json() == {"error": "The model did not answer. Try again, or use the other model.", "code": "model_failed"}
-    assert len(env.fake.anthropic_requests) == 1 and env.fake.requests == []
+    assert len(env.fake.anthropic_requests) == 1 and len(env.fake.requests) == 1   # no retry of a 500, then OpenRouter once
     assert '"status": "failed"' in caplog.text and SECRET not in caplog.text
 
 
@@ -1081,9 +1110,10 @@ def test_fallback_by_default_still_retries_the_429_first(env):
     u = next(d for e, d in events(env.client.post("/studio-api/chat", json=claude_body()).text) if e == "usage")
     assert u["model"] == "claude" and len(env.fake.anthropic_requests) == 2 and env.fake.requests == []
     env.fake.anthropic_requests.clear()
-    env.fake.anthropic_replies.extend([429] * 20)        # persists: now Mistral answers, as before
-    u = next(d for e, d in events(env.client.post("/studio-api/chat", json=claude_body(fallback=True)).text) if e == "usage")
-    assert u["model"] == "mistral" and u["fallback_from"] == "claude" and len(env.fake.anthropic_requests) >= 2
+    env.fake.anthropic_replies.extend([429] * 20)        # persists: the same Claude through OpenRouter (3.12.2026), not Mistral
+    r = env.client.post("/studio-api/chat", json=claude_body(fallback=True))
+    claude_via_openrouter(env, r)
+    assert len(env.fake.anthropic_requests) >= 1
 
 
 # ── Geneva: room progress for the facilitator ──

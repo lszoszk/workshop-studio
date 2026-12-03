@@ -429,7 +429,9 @@ def create_app(cfg: Config | None = None, transport: httpx.AsyncBaseTransport | 
     async def open_anthropic(m: models.Model, messages: list, purpose: str, system: str | None):
         if not an_key():
             return None, "no_anthropic_key"
-        if seats.spent_on(m.key, "anthropic") >= cfg.anthropic_cap:
+        # the cap protects the pasted key's account: what was spent before it was pasted (another key) does not count
+        since = (pasted.get("anthropic") or {}).get("at")
+        if seats.spent_on(m.key, "anthropic", since.replace(" ", "T") if since else None) >= cfg.anthropic_cap:
             return None, "anthropic_cap"
         _, max_tokens = PURPOSES[purpose]   # Sonnet 5.5 takes no temperature: only its default is accepted
         effort = "low" if purpose != "build" else (m.edit_reasoning or m.reasoning or "high") if is_change(messages) \
@@ -486,10 +488,10 @@ def create_app(cfg: Config | None = None, transport: httpx.AsyncBaseTransport | 
     def is_transient(m: models.Model, err: str | None) -> bool:
         return err == BUSY or (m.api == "anthropic" and err in ANTHROPIC_BUSY)
 
-    async def open_with_retry(m: models.Model, messages: list, purpose: str, system: str | None):
-        """open_upstream, retrying a transient refusal with backoff for up to cfg.busy_retry_s: OpenRouter's in-flight
-        budget 402 (30 people pressing Build at once on a low balance) and Anthropic's 429 and 529."""
-        deadline, delay = time.monotonic() + cfg.busy_retry_s, 0.5
+    async def open_with_retry(m: models.Model, messages: list, purpose: str, system: str | None, patience: float | None = None):
+        """open_upstream, retrying a transient refusal with backoff for up to cfg.busy_retry_s (or `patience`): OpenRouter's
+        in-flight budget 402 (30 people pressing Build at once on a low balance) and Anthropic's 429 and 529."""
+        deadline, delay = time.monotonic() + (cfg.busy_retry_s if patience is None else patience), 0.5
         while True:
             resp, err = await open_upstream(m, messages, purpose, system)
             remaining = deadline - time.monotonic()
@@ -555,7 +557,8 @@ def create_app(cfg: Config | None = None, transport: httpx.AsyncBaseTransport | 
                          prompt_tokens=pt, completion_tokens=ct, cost=cost, estimated=estimated,
                          latency_ms=int(seconds * 1000), status=status, error=error)
             log_event(event="chat", seat=seat["code"], model=used.key, purpose=purpose,
-                      fallback_from=asked.key if used is not asked else None, first_error=first_error,
+                      fallback_from=asked.key if used.key != asked.key else None, first_error=first_error,
+                      rerouted=True if used is not asked and used.key == asked.key else None,
                       prompt_tokens=pt, completion_tokens=ct, cost=round(cost, 6), estimated=estimated,
                       seconds=seconds, status=status, error=error)
         if status != "aborted":
@@ -566,7 +569,7 @@ def create_app(cfg: Config | None = None, transport: httpx.AsyncBaseTransport | 
                  "budget_left": round(max(0.0, seat["budget"] - seat["spent"] - cost), 4)}
             if estimated:
                 u["estimated"] = True
-            if used is not asked:
+            if used.key != asked.key:   # another model; the same model on another host is not a fallback
                 u["fallback_from"] = asked.key
             yield sse("usage", u)
             yield sse("done", {})
@@ -605,8 +608,15 @@ def create_app(cfg: Config | None = None, transport: httpx.AsyncBaseTransport | 
             return refuse(e)
 
         t0 = time.monotonic()
-        used, (resp, err) = m, await open_with_retry(m, messages, purpose, system)
+        direct = m.api == "anthropic" and m.key in models.MODELS and models.MODELS[m.key].api != "anthropic"
+        # Claude on Anthropic's API (a pasted key) gets a few seconds; if it is busy, fails or reaches its cap, the same
+        # model through OpenRouter (Amazon Bedrock) answers, before any other model (3.12.2026); the usage line names
+        # the host that answered, so What left this laptop stays true
+        used, (resp, err) = m, await open_with_retry(m, messages, purpose, system, patience=min(3.0, cfg.busy_retry_s) if direct else None)
         first_error = err
+        if resp is None and direct:
+            used = models.MODELS[m.key]
+            resp, err = await open_with_retry(used, messages, purpose, system)
         # fallback false (the Geneva course): the participant chose this model and gets it or an honest refusal, never
         # another model's answer under its name
         swap = d.get("fallback") is not False

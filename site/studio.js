@@ -1200,7 +1200,7 @@
   function modelFacts() {
     const m = S.config.models[S.model] || {};
     return `You are ${m.label}, by ${m.maker}, made in ${m.origin}; you run on ${m.host}'s service in ${m.host_region}${m.host_note ? ' (' + m.host_note + ')' : ''}; ` +
-      (m.zdr === false ? 'no zero data retention: the host keeps requests for a limited time.' : 'zero data retention: the host may not keep what is sent.');
+      (m.zdr === false ? 'no zero-data-retention agreement with this host (the host note says what it keeps).' : 'zero data retention: the host may not keep what is sent.');
   }
 
   async function build(userText, files = [], opts = {}) {
@@ -4012,7 +4012,7 @@
     const m = S.config.models[S.model];
     $('modelBadge').innerHTML = `Made in <b>${esc(m.origin)}</b> · runs in <b>${esc(m.host_region)}</b>`;
     $('modelBadge').title = `${m.label} by ${m.maker}, made in ${m.origin}. Runs on ${m.host}: ${m.host_note}. ` +
-      (m.zdr === false ? 'No zero data retention: the host keeps requests for a limited time. ' : 'Zero data retention: the host may not keep what is sent. ') + `Price: ${m.price}.`;
+      (m.zdr === false ? 'No zero-data-retention agreement with this host. ' : 'Zero data retention: the host may not keep what is sent. ') + `Price: ${m.price}.`;
     $('modelSelect').title = $('modelBadge').title;
   }
 
