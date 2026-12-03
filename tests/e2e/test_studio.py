@@ -654,8 +654,9 @@ def test_geneva_highlight_examples_fill_the_message_box(base_url, browser, fake_
 
 
 def test_the_cheatsheet_is_in_geneva_only(base_url, browser):
-    """Geneva's footer has Cheatsheet, which opens "Prompting: best practices" from data/cheatsheet.md
-    and linking Mollick's two essays; the other courses do not show it."""
+    """Geneva's footer has Cheatsheet, which opens "Prompting: best practices" from data/cheatsheet.md: Jennifer Scurrell's
+    six steps (Session 7), where they happen in the studio, her template against the prompt card, and Mollick's two essays;
+    the other courses do not show it."""
     ctx = browser.new_context(viewport={"width": 1440, "height": 900})
     page = ctx.new_page()
     page.goto(base_url + G1)
@@ -665,6 +666,8 @@ def test_the_cheatsheet_is_in_geneva_only(base_url, browser):
     page.wait_for_selector("#drawerBody .cheatsheet h4", timeout=10000)
     body = page.inner_text("#drawerBody")
     assert not body.startswith("Draft") and "Plan first." in body and "Check before you finish." in body   # the draft line went on 2.12
+    assert body.startswith("Staying the expert") and "Look under the hood." in body and "Scurrell, J. V. (2026)" in body
+    assert page.locator("#drawerBody table td").all_inner_texts()[:2] == ["Context", "Goal and why"]   # her template, the prompt card
     hrefs = page.locator("#drawerBody a").evaluate_all("els => els.map(e => e.href)")
     assert "https://www.oneusefulthing.org/p/management-as-ai-superpower" in hrefs and "https://www.oneusefulthing.org/p/agency-and-agents" in hrefs
     page.goto(base_url + "?course=full&via=replay&planpace=1&country=Kenya")
@@ -2937,7 +2940,7 @@ def test_the_geneva_wall_shows_names_and_each_seats_newest_app(base_url, browser
     page.wait_for_selector(".bar b")
     assert "New app" in page.inner_text(".bar") and "by Ana" in page.inner_text(".bar")
     page.goto(base_url + f"wall.html?api={api}")
-    page.wait_for_function("() => document.querySelectorAll('.tile').length >= 5")
+    page.wait_for_function("() => document.querySelectorAll('.tile').length >= 4")   # this test's four; other tests may add more
     assert "KENYA" in page.locator(".tile", has_text="Old app").locator(".cap span").first.inner_text().upper()
     ctx.close()
 
