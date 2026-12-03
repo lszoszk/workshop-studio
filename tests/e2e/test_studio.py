@@ -670,11 +670,14 @@ def test_the_introductions_slides_step_through_and_zoom_out(base_url, browser):
     page = ctx.new_page()
     page.goto(base_url + "slides/geneva-intro.html#2")                # the problem first; one click: three ways to try AI on it
     page.wait_for_selector(".slide.s1b.on")
-    assert "one Ctrl+F at a time" in page.inner_text(".s1b h1") and not page.is_visible(".s1b .ways")
-    page.keyboard.press("ArrowRight")
-    page.wait_for_selector(".slide.s1b.on.step1 .ways")
-    assert page.locator(".s1b .ways > div").count() == 3 and "Three ways to try" in page.inner_text(".s1b h1")
-    assert not page.is_visible(".s1b .figs") and "Today, Session 8" in page.inner_text(".s1b .ways .pick")
+    shown = lambda: page.evaluate("() => [...document.querySelectorAll('.s1b .ways > div')].filter((d) => getComputedStyle(d).visibility === 'visible').length")
+    assert "one Ctrl+F at a time" in page.inner_text(".s1b h1") and shown() == 0 and not page.is_visible(".s1b .ask")
+    for n in (1, 2, 3):                                                 # the numbers stay; one way per click
+        page.keyboard.press("ArrowRight")
+        page.wait_for_selector(f".slide.s1b.on.step{n}")
+        page.wait_for_timeout(500)
+        assert shown() == n and page.is_visible(".s1b .figs") and page.inner_text("#pos") == "2 / 9"
+    assert page.is_visible(".s1b .ask") and "Today, Session 8" in page.inner_text(".s1b .ways .pick")
     page.goto(base_url + "slides/geneva-intro.html#3")
     page.reload()                                                       # a new #n alone does not reload the deck
     page.wait_for_selector(".slide.s3.on")

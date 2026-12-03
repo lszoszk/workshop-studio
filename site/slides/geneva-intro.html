@@ -53,18 +53,18 @@ document.documentElement.dataset.theme = new URLSearchParams(location.search).ge
 
   /* 1b one thing to start with */
   .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; margin-top: 40px; }
-  /* 2 the problem, then (one click) three ways to try AI on it */
-  .s1b .two { display: none; } .s1b.step1 .one { display: none; } .s1b.step1 .two { display: inline; }
-  .figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; margin-top: 36px; }
-  .figs b { display: block; font: 400 110px/1 var(--serif); color: var(--red); font-variant-numeric: tabular-nums; }
-  .figs span { display: block; margin-top: 10px; font: 17px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-  .s1b .lead { margin-top: 44px; font-size: 30px; color: var(--ink); max-width: 1300px; }
-  .s1b .ways { display: none; margin-top: 30px; }
-  .s1b.step1 .figs { display: none; }
-  .s1b.step1 .lead { margin-top: 6px; font-size: 22px; color: var(--muted); }
-  .s1b.step1 .ways { display: grid; }
-  .s1b .ways div { font-size: 25px; padding: 30px 30px; display: flex; flex-direction: column; }
-  .s1b .ways b { font-size: 36px; }
+  /* 2 the problem; the numbers stay, and the three ways to try AI on it appear under them, one per click */
+  .figs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; margin-top: 24px; }
+  .figs b { display: block; font: 400 88px/1 var(--serif); color: var(--red); font-variant-numeric: tabular-nums; }
+  .figs span { display: block; margin-top: 8px; font: 16px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .s1b .lead { margin-top: 26px; font-size: 26px; color: var(--ink); max-width: 1380px; }
+  .s1b .ask { margin: 22px 0 0; font: 400 30px/1.1 var(--serif); color: var(--ink); }
+  .s1b .ways { margin-top: 14px; }
+  .s1b .ask, .s1b .ways > div { visibility: hidden; opacity: 0; transition: opacity .45s, visibility .45s; }
+  .s1b.step1 .ask, .s1b.step1 .ways > div:nth-child(1), .s1b.step2 .ways > div:nth-child(2), .s1b.step3 .ways > div:nth-child(3) {
+    visibility: visible; opacity: 1; }
+  .s1b .ways div { font-size: 22px; padding: 24px 26px; display: flex; flex-direction: column; }
+  .s1b .ways b { font-size: 34px; }
   .s1b .ways .pick { border: 2px solid var(--red); }
   .s1b .ways .chip { align-self: flex-start; margin-top: auto; padding: 3px 9px; border-radius: 4px; background: var(--red); color: var(--paper);
                      font: 600 14px var(--mono); letter-spacing: .04em; }
@@ -172,15 +172,16 @@ document.documentElement.dataset.theme = new URLSearchParams(location.search).ge
   <p class="team">Facilitators: Łukasz Szoszkiewicz (Adam Mickiewicz University, Poznań), Jennifer Victoria Scurrell (University of Zurich, GHRH), Milica Mirković (European University Institute, GHRH), Domenico Zipoli (GHRH), Patrick Reiland (FNF Human Rights Hub)</p>
 </section>
 
-<section class="slide s1b" aria-label="The problem, and three ways to try AI on it" data-steps="1">
-  <div class="kicker"><span class="one">The problem</span><span class="two">Where to start</span></div>
-  <h1><span class="one">188 General Comments, <em>one Ctrl+F at a time</em></span><span class="two">Does AI help here? <em>Three ways to try</em></span></h1>
+<section class="slide s1b" aria-label="The problem, and three ways to try AI on it" data-steps="3">
+  <div class="kicker">The problem</div>
+  <h1>188 General Comments, <em>one Ctrl+F at a time</em></h1>
   <div class="figs">
     <div><b>188</b><span>General Comments and Recommendations</span></div>
     <div><b>10</b><span>committees, 1972 to 2026</span></div>
     <div><b>~1,700</b><span>pages, about 830,000 words</span></div>
   </div>
   <p class="lead">Ctrl+F searches one PDF at a time, finds only the exact string, and leaves the citation to you: about 35 seconds a paragraph, typed by hand.</p>
+  <h2 class="ask">Does AI help here? Three ways to try</h2>
   <div class="three ways">
     <div><b>Ask a chatbot</b>It answers from what it learnt in training, so it may paraphrase a paragraph or invent its number. Good for a first orientation, if you check every quotation.</div>
     <div><b>Upload the PDFs and ask</b>It answers from your files, but in its own words: it may still paraphrase or miss a paragraph, and the same question can get a different answer.</div>
@@ -352,7 +353,7 @@ document.documentElement.dataset.theme = new URLSearchParams(location.search).ge
     i = Math.max(0, Math.min(slides.length - 1, k));
     step = Math.max(0, Math.min(steps(i), s));
     slides.forEach((el, n) => { el.classList.toggle('on', n === i); });
-    slides[i].classList.toggle('step1', step >= 1);
+    for (let n = 1; n <= 3; n++) slides[i].classList.toggle('step' + n, step >= n);
     if (slides[i].classList.contains('s3')) {
       if (step === 0) { mosaic.style.transition = 'none'; zoom(); void mosaic.offsetWidth; mosaic.style.transition = ''; }
       else zoom();
