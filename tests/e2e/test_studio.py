@@ -1016,7 +1016,8 @@ def test_what_is_shown_grows_with_progress(base_url, browser):
 
 TOP_OVERLAPS = """() => {
   const b = document.getElementById('budget'); b.hidden = false; b.textContent = '$7.50 left';
-  const r = ['.brand', '.session', '#countryChip', '.model-pick', '#modelBadge', '.top-link', '#routeBadge', '#budget']
+  document.getElementById('roomBtn').hidden = false; document.getElementById('courseLink').hidden = false;   // every item at once (4.12.2026)
+  const r = ['.brand', '.session', '#countryChip', '.model-pick', '#modelBadge', '#courseLink', '#roomBtn', '.top-right a[href="gallery/"]', '#routeBadge', '#budget']
     .map((s) => document.querySelector(s)).filter((e) => getComputedStyle(e).display !== 'none')
     .map((e) => [e.className || e.id, e.getBoundingClientRect()]).filter((x) => x[1].width > 0);
   const bad = [];
@@ -1030,7 +1031,8 @@ SQUEEZED = "() => [...document.querySelectorAll('#log > *')].filter((e) => e.get
 
 @pytest.mark.parametrize("engine", ["chromium", "webkit"])
 def test_layout_holds_on_a_small_laptop(base_url, pw, browser, engine):
-    """At 1000 and 1280 px, in Chrome and Safari's engine: nothing in the top bar overlaps, and a
+    """At 1000, 1152, 1280 and 1512 px, in Chrome and Safari's engine: nothing in the top bar overlaps (with Course page, Messages
+    and the budget all shown: on 4.12.2026 the country and the model spilled over the sessions and Course page), and a
     full chat log scrolls instead of squeezing a message to a sliver."""
     if engine == "webkit":
         try:
@@ -1039,7 +1041,7 @@ def test_layout_holds_on_a_small_laptop(base_url, pw, browser, engine):
             pytest.skip(f"WebKit not installed: {e}")
     else:
         b = browser
-    for w, h in ((1000, 560), (1280, 720)):
+    for w, h in ((1000, 560), (1152, 700), (1280, 720), (1512, 860)):
         page = b.new_page(viewport={"width": w, "height": h})
         page.goto(base_url + "?via=replay&planpace=1&country=United%20Kingdom%20of%20Great%20Britain%20and%20Northern%20Ireland")
         started(page)

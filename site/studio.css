@@ -102,6 +102,15 @@ a { color: var(--accent); }
 .model-pick select { border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; background: var(--surface); font-size: 15px; max-width: 210px; }
 .badge { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .badge b { color: var(--ink); font-weight: 600; }
+/* 4.12.2026: with a country, three sessions, Messages and the budget, the middle group was wider than its room and,
+   centred, spilled over the session tabs and Course page; its controls now narrow instead (a select clips its own text) */
+.top-mid { overflow: hidden; padding: 3px 0; }
+.top-mid > *, .chip.country select, .model-pick select { min-width: 0; }
+.chip.country, .model-pick { flex-shrink: 1; }
+.country-count { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* with a country in the bar, the model's note and then the record count give way first, so the model's name stays whole */
+@media (max-width: 1800px) { .top:has(#countryChip:not([hidden])) .badge { display: none; } }
+@media (max-width: 1600px) { .top:has(#countryChip:not([hidden])) .country-count { display: none; } }
 .zdr { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 4px; background: var(--ok-bg); color: var(--ok-ink); font-size: 12px; font-weight: 600; }
 .top-link { font-size: 14px; color: var(--accent); text-decoration: none; font-weight: 600; }
 .top-link:hover { text-decoration: underline; }
