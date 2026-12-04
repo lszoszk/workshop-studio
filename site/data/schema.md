@@ -43,6 +43,8 @@ A record can carry several themes and several SDGs, or none.
 
 `symbol` comes in many forms (`CCPR/C/GC/37`, `E/C.12/GC/27`, `A/53/44`, `E/1989/22`, `A/54/38/Rev.1, chap. 1`, `HRI/GEN/1/Rev.9 (Vol. I) p. 181`): to find a symbol in a text, look for the file's own symbols as plain text, longest first, never for a pattern of capitals and slashes.
 
+`text` marks a footnote as `[[fn:n]]`, where footnote n is cited; `footnotes` holds the paragraph's notes as `{n, text}` (an empty list when it has none). Show a note's text exactly as the file has it; a few marks have no note in the file, so show the number alone there and never write a text for it.
+
 Fields:
 - `id` (str): e.g. "a-53-44-0001"
 - `symbol` (str): e.g. "A/53/44"
@@ -54,6 +56,7 @@ Fields:
 - `doc_url` (str): e.g. "https://docs.un.org/en/A/53/44"
 - `text` (str): e.g. "Article 3 is confined in its application to cases where there are substantial grounds for
 - `cited_articles` (list): e.g. "ICCPR art. 14", "CEDAW art. 2", "CRC art. 12", "ICCPR art. 6"
+- `footnotes` (list): e.g. [{"n": 1, "text": "On 22 November 2001, the Committee adopted a statement in co…"}]
 
 ## `WORKSHOP_DATA.hrc`: Human Rights Council recorded votes
 

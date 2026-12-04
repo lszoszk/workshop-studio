@@ -898,12 +898,22 @@ def write(name, obj):
     return path
 
 
+# the General Comments' footnotes (4.12.2026): in the model's description of the file from the start
+FOOTNOTES_LINE = ("`text` marks a footnote as `[[fn:n]]`, where footnote n is cited; `footnotes` holds the paragraph's notes as "
+                  "`{n, text}` (an empty list when it has none). Show a note's text exactly as the file has it; a few marks have "
+                  "no note in the file, so show the number alone there and never write a text for it.")
+
+
 def describe(obj, keep=3):
     """A compact, model-facing description: field list with example values, never the data itself."""
     rec = obj["records"]
     fields = []
     for k, v in rec[0].items():
-        if isinstance(v, list):
+        if isinstance(v, list) and any(isinstance(x, dict) for r in rec for x in (r.get(k) or [])):   # a list of objects (footnotes)
+            x = next(x for r in rec for x in (r.get(k) or []) if isinstance(x, dict))
+            ex = json.dumps({a: (b[:60] + "…" if isinstance(b, str) and len(b) > 60 else b) for a, b in x.items()}, ensure_ascii=False)
+            fields.append(f"- `{k}` (list): e.g. [{ex}]")
+        elif isinstance(v, list):
             vals = Counter(x for r in rec for x in (r.get(k) or []))
             ex = ", ".join(json.dumps(x, ensure_ascii=False) for x, _ in vals.most_common(4)) if vals else "…"
             fields.append(f"- `{k}` (list): e.g. {ex}")
@@ -1017,6 +1027,8 @@ def schema(packs):
             "`{title, source, count, records: [...]}`. Cite as `symbol, para. paragraph`.",
             "",
             "`symbol` comes in many forms (`CCPR/C/GC/37`, `E/C.12/GC/27`, `A/53/44`, `E/1989/22`, `A/54/38/Rev.1, chap. 1`, `HRI/GEN/1/Rev.9 (Vol. I) p. 181`): to find a symbol in a text, look for the file's own symbols as plain text, longest first, never for a pattern of capitals and slashes.",
+            "",
+            FOOTNOTES_LINE,
             "",
             "Fields:",
             *describe(packs["gc"]),
