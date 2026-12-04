@@ -664,8 +664,8 @@ def test_geneva_highlight_examples_fill_the_message_box(base_url, browser, fake_
 
 def test_the_introductions_slides_step_through_and_zoom_out(base_url, browser):
     """slides/geneva-intro.html (3.12.2026): nine slides, arrows and the address's #n; the third shows one tool, and its
-    one step zooms out to the six (the other tiles appear only then); Session 8 has its own title slide, then the methods
-    (Jennifer's talk covers them in Session 7); the screenshots are all there."""
+    one step zooms out to the six (the other tiles appear only then); the methods follow "Today", and Session 8 has its own
+    title slide; the screenshots are all there."""
     ctx = browser.new_context(viewport={"width": 1600, "height": 900})
     page = ctx.new_page()
     page.goto(base_url + "slides/geneva-intro.html#2")                # the problem first; one click: three ways to try AI on it
@@ -694,16 +694,17 @@ def test_the_introductions_slides_step_through_and_zoom_out(base_url, browser):
     page.keyboard.press("ArrowRight")
     page.wait_for_function("() => location.hash === '#4'")
     assert page.evaluate("() => document.getElementById('clip').paused") and page.is_visible(".s5")   # then Venice
-    page.goto(base_url + "slides/geneva-intro.html#7")
+    page.goto(base_url + "slides/geneva-intro.html#6")                # the methods, after "Today: one tool for everyone"
     page.reload()
-    page.wait_for_selector(".slide.s8.on")
-    assert "Session 8" in page.text_content(".s8 .kicker") and page.inner_text("#pos") == "7 / 9"
-    page.keyboard.press("ArrowRight")
-    page.wait_for_function("() => location.hash === '#8'")
-    assert not page.is_visible(".s2 .yours")                   # the methods; one click: what your tool uses, the model once
+    page.wait_for_selector(".slide.s2.on")
+    assert not page.is_visible(".s2 .yours")                   # one click: what your tool uses, the model once
     page.keyboard.press("ArrowRight")
     page.wait_for_selector(".s2.step1 .yours")
-    assert page.locator(".s2 .chip:visible").count() == 3 and page.inner_text("#pos") == "8 / 9"
+    assert page.locator(".s2 .chip:visible").count() == 3 and page.inner_text("#pos") == "6 / 9"
+    page.goto(base_url + "slides/geneva-intro.html#8")
+    page.reload()
+    page.wait_for_selector(".slide.s8.on")
+    assert "Session 8" in page.text_content(".s8 .kicker") and page.inner_text("#pos") == "8 / 9"
     broken = page.evaluate("() => [...document.images].filter((i) => !i.complete || !i.naturalWidth).map((i) => i.src)")
     assert broken == [], broken
     # dark for the projector (a bright room), ?theme=light or D for light; the wall too
