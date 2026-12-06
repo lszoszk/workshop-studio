@@ -1,5 +1,9 @@
 # Workshop Studio
 
+**Try it without a model:** [the Geneva session with recorded answers](https://lszoszk.github.io/workshop-studio/?course=geneva&via=replay). No account and no AI model: the answers were recorded with Claude Sonnet 5.5 before the training.
+
+**Licence:** the code is under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): any noncommercial use, including by universities, NGOs and public institutions. Documents and data in `site/data` and `site/files` keep the terms of their sources (for instance, the [General Comments dataset](https://huggingface.co/datasets/lszoszk/treaty-bodies-general-comments) is CC BY-NC-SA 4.0).
+
 A chat that writes single-file web apps over UN human rights data, built for the hands-on sessions of *AI for Human Rights Professionals* (Geneva Human Rights Hub, ITU, 4 December 2026, Sessions 7 and 8).
 
 Participants describe a tool in plain language; a model writes the code; the code runs in their browser on the full dataset. The studio is built to make four things visible while they work, all under *Look inside*:

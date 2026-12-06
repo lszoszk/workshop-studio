@@ -719,41 +719,19 @@ def test_the_introductions_slides_step_through_and_zoom_out(base_url, browser):
     ctx.close()
 
 
-def test_the_cheatsheet_is_in_geneva_only(base_url, browser):
-    """Geneva's footer has Cheatsheet, which opens "Prompting: best practices" from data/cheatsheet.md: Jennifer Scurrell's
-    six steps (Session 7), where they happen in the studio, her template against the prompt card, and Mollick's two essays;
-    the other courses do not show it."""
+def test_genevas_slides_are_in_about_and_the_cheatsheet_is_gone(base_url, browser):
+    """Geneva's About has the introduction's slides (3.12.2026). Jennifer Scurrell's cheat sheet left the studio on
+    6.12.2026: no Cheatsheet in the footer and no data/cheatsheet files. The other courses have no slides link."""
     ctx = browser.new_context(viewport={"width": 1440, "height": 900})
     page = ctx.new_page()
     page.goto(base_url + G1)
     g1_started(page)
-    page.click("#cheatBtn")
-    assert page.inner_text("#drawerTitle") == "Prompting: best practices"
-    page.wait_for_selector("#drawerBody .cheatsheet h4", timeout=10000)
-    body = page.inner_text("#drawerBody")
-    assert not body.startswith("Draft") and "Plan first." in body and "Check before you finish." in body   # the draft line went on 2.12
-    assert body.startswith("Staying the expert") and "Look under the hood." in body and "Scurrell, J. V. (2026)" in body
-    assert page.locator("#drawerBody table td").all_inner_texts()[:2] == ["Context", "Goal and why"]   # her template, the prompt card
-    hrefs = page.locator("#drawerBody a").evaluate_all("els => els.map(e => e.href)")
-    assert "https://www.oneusefulthing.org/p/management-as-ai-superpower" in hrefs and "https://www.oneusefulthing.org/p/agency-and-agents" in hrefs
-    # Jennifer's PDF: encrypted in the repository, opened here with the workshop password (a test file and password here)
-    spec = importlib.util.spec_from_file_location("encrypt_file", SITE.parent / "tools" / "encrypt_file.py")
-    ef = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(ef)
-    page.route("**/data/cheatsheet.pdf.enc", lambda r: r.fulfill(status=200, body=ef.encrypt(b"%PDF-1.4 test", "open sesame")))
-    form = page.locator("#drawerBody .cheat-pdf")
-    form.locator("input").fill("open sesam")
-    form.locator("button").click()
-    page.wait_for_function("() => /not the password/.test(document.querySelector('.cheat-pdf .cheat-msg').textContent)", timeout=20000)
-    form.locator("input").fill("open sesame")
-    form.locator("button").click()
-    page.wait_for_selector(".cheat-pdf .cheat-msg a[download]", timeout=20000)
-    assert form.locator(".cheat-msg a").first.get_attribute("href").startswith("blob:")
-    page.click("#takeHomeBtn")                                            # the slides: in About since 3.12.2026, not the footer
+    assert page.locator("#cheatBtn").count() == 0
+    assert not (SITE / "data/cheatsheet.md").exists() and not (SITE / "data/cheatsheet.pdf.enc").exists()
+    page.click("#takeHomeBtn")
     assert page.is_visible("#aboutSlidesLink") and page.get_attribute("#aboutSlidesLink", "href") == "slides/geneva-intro.html"
     page.goto(base_url + "?course=full&via=replay&planpace=1&country=Kenya")
     started(page)
-    assert not page.is_visible("#cheatBtn")
     page.click("#takeHomeBtn")
     assert page.locator("#aboutSlidesLink").count() == 0
     ctx.close()

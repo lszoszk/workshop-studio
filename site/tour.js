@@ -38,7 +38,7 @@ window.Tour = (function () {
     { at: '.stage', title: 'The plan and the app',
       text: 'On the right, the plan appears for you to read, edit or change, and then the app it builds. The model never builds before you approve the plan.' },
     { at: '.foot-end', title: 'Along the edges',
-      text: 'Messages (from your facilitator) and Gallery are at the top. Down here: Feedback, Tour, which starts this again, About, and the Cheatsheet on prompting.' },
+      text: 'Messages (from your facilitator) and Gallery are at the top. Down here: Feedback, Tour, which starts this again, and About.' },
   ];
   const geneva = () => document.body.dataset.course === 'geneva';
   const venice = () => document.body.dataset.course === 'venice';

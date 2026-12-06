@@ -99,7 +99,7 @@
       sessions: ['G1'], promptKey: 'geneva', storeId: 'g1', roomId: 'geneva', models: ['claude', 'glm-eu'], country: false,
       advanced: false, wallWithoutAdvanced: true, ignoreLevel: true, ownSession: null, askDirect: false, tour: true, pace: 25,
       files: ['gc'], planBrief: false, event: 'event_geneva', feedbackHint: null, improveSwap: false, courseLink: false, look: false, progress: true, briefCard: true, insideFile: true,
-      keepModel: true, ideas: true, signWall: true, dataFirst: true, highlights: true, cheatsheet: true, slides: 'slides/geneva-intro.html',
+      keepModel: true, ideas: true, signWall: true, dataFirst: true, highlights: true, slides: 'slides/geneva-intro.html',
       elsewhere: true,   // About's "In Copilot or ChatGPT": the same seven steps there, with two films (3.12.2026)
       // About's tools: today's data first, then the kit's At home exercise (HRC votes), then the rest (3.12.2026)
       toolOrder: ['UN Human Rights Database', 'HRC Voting', 'UHRI+', 'Travaux préparatoires', 'HUDOC Researcher'],
@@ -2600,7 +2600,7 @@
   // enough Markdown for a chat answer or a plan: paragraphs, lists, headings, bold, italics, code,
   // fenced code and simple tables. A list item may run over several lines, and models often put a
   // blank line between items: consecutive items stay one list, numbered as written.
-  function md(text, links) {   // links: [text](https://…) become links (the cheatsheet); a model's reply never gets them
+  function md(text, links) {   // links: [text](https://…) become links (the Copilot / ChatGPT page); a model's reply never gets them
     const inline = (s) => esc(s).replace(links ? /\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/g : /$^/, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>');
     const out = [];
     let list = null;   // {tag, items: [html]}
@@ -4484,23 +4484,9 @@
     const a = S.config.author;
     $('footWho').innerHTML = `Made by ${link(a.url, `<b>${esc(a.name)}</b>`)}, ${link(a.place_url, esc(a.place))}`;
     $('advBtn').hidden = !CFG.advanced;
-    $('cheatBtn').hidden = !CFG.cheatsheet;
     Eggs.boot();
     $('wallBtn').classList.toggle('adv', !CFG.wallWithoutAdvanced);   // with no Advanced the wall is for everyone
     renderTheme();
-  }
-
-  // Geneva's cheatsheet: Markdown in its own file, so the text can be replaced without touching the code
-  async function openCheatsheet() {
-    openDrawer('Prompting: best practices');
-    $('drawerBody').innerHTML = '<p>Loading…</p>';
-    try {
-      $('drawerBody').innerHTML = `<div class="cheatsheet answer-md">${md(await getText('data/cheatsheet.md'), true)}</div>`;
-      const intro = $('drawerBody').querySelector('.cheatsheet p');
-      if (intro) intro.after(cheatPdfForm());
-    } catch (e) {
-      $('drawerBody').innerHTML = '<p>The cheatsheet could not be loaded. Try again in a moment.</p>';
-    }
   }
 
   // The same seven steps in Microsoft 365 Copilot Chat or ChatGPT (3.12.2026), so the method goes home with the room: text
@@ -4514,7 +4500,7 @@
         .map(([k, name, len]) => `<figure><figcaption><b>${name}</b> · ${len}</figcaption><video controls preload="none" playsinline poster="files/geneva-${k}.jpg" src="files/geneva-${k}.mp4"></video></figure>`).join('') + '</div>';
       const file = '<div class="row elsewhere-tools"><a class="ghost" href="data/gc.json" download="gc.json">Download gc.json (8 MB)</a>' +
         '<button type="button" class="primary" id="elsewhereCopy">Copy the prompt</button></div>';
-      $('drawerBody').innerHTML = `<div class="cheatsheet elsewhere answer-md">${md(await getText('data/elsewhere.md'), true)
+      $('drawerBody').innerHTML = `<div class="elsewhere answer-md">${md(await getText('data/elsewhere.md'), true)
         .replace('<p>{{films}}</p>', films).replace('<p>{{file}}</p>', file)}</div>`;
       $('elsewhereCopy').onclick = async () => {
         const t = $('drawerBody').querySelector('pre.md-code').textContent;
@@ -4524,46 +4510,6 @@
     } catch (e) {
       $('drawerBody').innerHTML = '<p>This page could not be loaded. Try again in a moment.</p>';
     }
-  }
-
-  // Jennifer's whole cheat sheet is in the public repository only encrypted (tools/encrypt_file.py, with her agreement,
-  // 3.12.2026): the workshop password from the seat card opens it here, in this browser. Format: "GRENC1", salt (16),
-  // nonce (12), AES-256-GCM; the key is PBKDF2-SHA-256 of the password, 600,000 iterations.
-  async function decryptFile(buf, password) {
-    const b = new Uint8Array(buf);
-    if (new TextDecoder().decode(b.slice(0, 6)) !== 'GRENC1') throw new Error('format');
-    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
-    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b.slice(6, 22), iterations: 600000, hash: 'SHA-256' }, base,
-      { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(22, 34) }, key, b.slice(34));
-  }
-  function cheatPdfForm() {
-    const f = document.createElement('form');
-    f.className = 'cheat-pdf';
-    f.innerHTML = '<b>The whole cheat sheet (PDF, 5 pages)</b><span>It opens with the workshop password, the one on your card.</span>' +
-      '<div class="row"><input type="password" autocomplete="off" aria-label="Workshop password" placeholder="Workshop password">' +
-      '<button type="submit" class="primary">Open the PDF</button></div><p class="cheat-msg" role="status"></p>';
-    const msg = f.querySelector('.cheat-msg');
-    f.onsubmit = async (e) => {
-      e.preventDefault();
-      const pw = f.querySelector('input').value.trim();
-      if (!pw) return;
-      msg.textContent = 'Opening…';
-      let buf;
-      try {
-        const r = await fetch('data/cheatsheet.pdf.enc', { cache: 'no-cache' });
-        if (!r.ok) throw new Error(r.status);
-        buf = await r.arrayBuffer();
-      } catch (err) { msg.textContent = 'The PDF could not be loaded. Check the Wi-Fi and try again.'; return; }
-      try {
-        const url = URL.createObjectURL(new Blob([await decryptFile(buf, pw)], { type: 'application/pdf' }));
-        msg.innerHTML = `<a href="${url}" target="_blank" rel="noopener">Open the PDF</a> · <a href="${url}" download="Scurrell_2026_Staying_the_Expert.pdf">Save it</a>`;
-        f.querySelector('.row').hidden = true;
-      } catch (err) {
-        msg.textContent = 'That is not the password. It is printed on your card.';
-      }
-    };
-    return f;
   }
 
   function takeFurther() {
@@ -5201,7 +5147,6 @@
   $('viewCode').onclick = () => setView('code');
   $('takeHomeBtn').onclick = takeFurther;
   $('tourBtn').onclick = () => Tour.start();
-  $('cheatBtn').onclick = openCheatsheet;
   $('feedbackBtn').onclick = openFeedback;
   $('themeBtn').onclick = toggleTheme;
   $('genevaBtn').onclick = () => Eggs.toggle();
