@@ -1353,7 +1353,7 @@ def test_the_site_is_served_compressed_with_cors(tmp_path):
     gzipped, with CORS for GitHub Pages (a page there falls back to these files); a missing file is 404. Without one,
     nothing is served there."""
     def app_with(site):
-        (tmp_path / ("s" + str(bool(site)))).mkdir()
+        (tmp_path / ("s" + str(bool(site)))).mkdir(exist_ok=True)
         cfg = studio.Config(api_key="sk-test", admin_key="admin-test", state_dir=tmp_path / ("s" + str(bool(site))),
                             data_dir=ROOT / "site" / "data", seats_csv=None, origins=studio.ORIGINS.split(","), site_dir=site)
         return TestClient(studio.create_app(cfg, transport=httpx.MockTransport(FakeOpenRouter().handler)))
@@ -1365,10 +1365,17 @@ def test_the_site_is_served_compressed_with_cors(tmp_path):
         assert r.headers.get("access-control-allow-origin") == "https://lszoszk.github.io" and len(r.json()["records"]) == 7304
         assert c.get("/studio-api/site/no-such-file.json").status_code == 404
         assert c.get("/studio-api/health").status_code == 200                 # the API is untouched
-        # the admin page links the room chat and dashboard of every course pack the site holds (site/courses/<id>/)
+        # the admin page links the room chat and dashboard of every course pack the site holds (site/courses/<id>/), by roomId
         page = c.get("/studio-api/admin?key=admin-test").text
-        assert "course=demo" in page and "course=no-such" not in page
+        assert "course=demo" in page and "course=geneva" in page and "course=no-such" not in page
         assert c.get("/studio-api/site/courses/demo/course.json").json()["via"] == "replay"
     with app_with(None) as c:
         assert c.get("/studio-api/site/index.html").status_code == 404
         assert "no course packs on this server" in c.get("/studio-api/admin?key=admin-test").text
+    site = tmp_path / "packs"                       # a pack that extends another shares its room (geneva-live is geneva's)
+    for cid, body in (("a", {"roomId": "room-a"}), ("b", {"extends": "a"}), ("c", {"extends": "a", "roomId": "room-c"})):
+        (site / "courses" / cid).mkdir(parents=True)
+        (site / "courses" / cid / "course.json").write_text(json.dumps(body))
+    with app_with(site) as c:
+        page = c.get("/studio-api/admin?key=admin-test").text
+        assert page.count("course=room-a\">chat") == 1 and "course=room-c" in page and "course=b" not in page
