@@ -741,7 +741,7 @@ def test_genevas_slides_are_in_about_and_the_cheatsheet_is_gone(base_url, browse
     assert page.locator("#cheatBtn").count() == 0
     assert not (SITE / "data/cheatsheet.md").exists() and not (SITE / "data/cheatsheet.pdf.enc").exists()
     page.click("#takeHomeBtn")
-    assert page.is_visible("#aboutSlidesLink") and page.get_attribute("#aboutSlidesLink", "href") == "slides/geneva-intro.html"
+    assert page.is_visible("#aboutSlidesLink") and page.get_attribute("#aboutSlidesLink", "href") == "slides/geneva-live-intro.html"   # as it ran, with the names
     page.goto(base_url + "?course=full&via=replay&planpace=1&country=Kenya")
     started(page)
     page.click("#takeHomeBtn")
