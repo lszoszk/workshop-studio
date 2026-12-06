@@ -5,8 +5,10 @@
   var HASH = 'd79e5dcbbfa52f79d701651a0cb3c0f8727ff1060f276af1cd604d49761b4641';
   var KEY = 'ws:gate';
   if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;   // local development and tests
-  // the public demo (6.12.2026): recorded answers only (?via=replay) need no password; no model is asked, nothing is spent
-  if (new URLSearchParams(location.search).get('via') === 'replay') return;
+  // the public demo (6.12.2026): recorded answers only need no password; no model is asked, nothing is spent. That is
+  // ?via=replay, and the courses that always play them: demo, and geneva (the participants' cards of 4.12.2026)
+  var q = new URLSearchParams(location.search);
+  if (q.get('via') === 'replay' || /^(demo|geneva)$/.test(q.get('course') || '')) return;
   var ok = false;
   try { ok = localStorage.getItem(KEY) === HASH; } catch (e) { /* no storage: ask every time */ }
   if (ok) return;
