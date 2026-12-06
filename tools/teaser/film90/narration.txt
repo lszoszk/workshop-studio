@@ -1,0 +1,20 @@
+# The closing film's narration: DRAFT 2 of 25.11.2026 (more of the studio, the 1991 thread at both ends).
+# One line per narration line: start (seconds) | what is on screen | the text.
+# Filled in from the day's data: {names} the opening tool's builders (no signature: "This one finds…"), {n} tools on the wall.
+# "Working in pairs" only when the film is made with --pairs (Geneva).
+# A line marked (if …) is spoken only when the data allows it; "(music)" means no voice there.
+# On screen in 0:08–0:24: the studio's seven-step bar fills as the screens of each step pass
+# (Data, Prompt, Plan read, Plan approved, App built, Tested, Improved).
+
+0:00 | the 1991 page types itself              | In 1991, near Geneva, the first web pages had no styles at all: only headings, text and links.
+0:05 | the opening tool as a 1991 page, then its own look snaps on | (music)
+0:08 | step 1: the data card, inside the file   | This morning, you began with the data, more than seven thousand paragraphs of General Comments, before asking a model for anything.
+0:15 | steps 2–5: prompt, three decisions, plan, build | You gave the prompt your topic and your limits, made the plan's three decisions and approved it before a line of code was written.
+0:24 | the opening tool: types, count, citation, Copy citation | {names} built this one, which finds every paragraph with the word you type and copies its citation in one click.
+0:32 | the paragraph as the file stores it      | (music)
+0:37 | 1 → 4 → all tools                        | Working in pairs, you built {n} tools, each with its own look and its own choices.
+0:42 | every tool in turn; principles 1, 2, 3 as numbered captions | Behind every one of them are three principles: no answer is generated, the paragraph is the unit, and every passage is one click from the source.
+0:52 | all tools: the same count in each (if the counts agree) | (music)
+0:57 | the day in numbers, then the two models   | You chose the model, Claude from the United States or GLM, an open-weights model from China run in the European Union, then tested what it built against the source and improved it.
+1:15 | the tools and who built them             | Your prompt, your plan, your app and the data go home with you in one file, ready for your own chatbot.
+1:23 | end card: Find it. Cite it. Check it. and the three principles | Thirty-five years after those first pages, your tools link every paragraph to its source.
