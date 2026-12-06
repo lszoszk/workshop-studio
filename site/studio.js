@@ -277,6 +277,7 @@
     track('open', { course: CFG.roomId, route: S.route.type, session: S.session, model: S.model, has_seat: !!S.seatCode, apps: S.versions.length,
       w: innerWidth, ua: /Firefox/.test(navigator.userAgent) ? 'firefox' : /Edg\//.test(navigator.userAgent) ? 'edge' : /Chrome/.test(navigator.userAgent) ? 'chrome' : /Safari/.test(navigator.userAgent) ? 'safari' : 'other' });
     Room.start();
+    if (S.recBy === 'off') note(esc(SEAT_OFF));
     if (CFG.backup) {
       if (S.route.type === 'replay' && !(params.get('via') || CFG.via) && S.recBy == null) {   // no server answered at boot: said at once, and told when one does
         S.recBy = 'auto';
@@ -572,6 +573,8 @@
     document.body.dataset.recorded = 'ready';
   }
 
+  const SEAT_OFF = 'This seat code no longer reaches a model (it was switched off, for instance after the workshop). Your work stays; what you do now plays the answers recorded beforehand.';
+
   async function ensureSeat() {
     let typed = false;   // the code came from the dialog, not from the link or from an earlier visit
     for (;;) {
@@ -583,6 +586,12 @@
             S.seat = await res.json();
             setBudget(S.seat.budget_left);
             localSet('ws:seat', S.seatCode);
+            if (S.seat.disabled) {   // switched off (after the workshop, say): the code still opens its saved work, on the recordings
+              track('seat_ok', { typed, off: true });   // a name the server already keeps
+              S.recBy = 'off';       // no server to watch for the way back
+              setRoute(replayRoute(), S.ready ? SEAT_OFF : '');   // at boot the note waits until the saved work is back in the chat
+              return;
+            }
             track('seat_ok', { typed });
             return;
           }

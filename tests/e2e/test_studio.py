@@ -125,6 +125,8 @@ def fake_api():
                 body = dict(HEALTH)
             elif self.path.endswith("/seat/TEST22"):
                 body = {"seat": "TEST22", "country": "Colombia", "budget_total": 8, "budget_left": 7.5, "disabled": False}
+            elif self.path.endswith("/seat/OFF222"):   # a code switched off after its workshop
+                body = {"seat": "OFF222", "country": "Colombia", "budget_total": 3, "budget_left": 1.2, "disabled": True}
             elif "/room?" in self.path:
                 body = {"items": ROOM}
             elif urllib.parse.urlparse(self.path).path.endswith("/gallery"):
@@ -3739,4 +3741,24 @@ def test_the_site_files_come_from_the_other_host_when_one_fails(base_url, browse
     page.click("#dataLook")
     page.wait_for_selector("#drawer .json-view", timeout=10000)
     assert "data/gc-overview.json" in mirrored
+    ctx.close()
+
+
+def test_a_switched_off_seat_opens_its_work_on_recorded_answers(base_url, browser, fake_api):
+    """After the workshop the codes are switched off, and the card's link still opens the studio: the code's saved work comes
+    back, the studio plays recorded answers with a note that says why, no seat dialog asks for another code, and nothing
+    goes to the model (6.12.2026, for Geneva's participants)."""
+    api, calls = fake_api
+    ctx, page = g1_app(browser, base_url, api)
+    page.evaluate("""() => Object.keys(localStorage).filter((k) => k.includes(':TEST22:') || k.startsWith('ws:work:TEST22:'))
+      .forEach((k) => localStorage.setItem(k.replace('TEST22', 'OFF222'), localStorage.getItem(k)))""")
+    n = len(calls)
+    page.goto(base_url + f"?api={api}&course=geneva-live&planpace=1#s=OFF222")
+    page.reload()   # the address differs from the last one only by its hash
+    page.wait_for_selector("#versions [data-v]", state="attached", timeout=20000)
+    assert page.inner_text(BADGE) == "Recorded answers" and not page.is_visible("#seatDialog")
+    assert "This seat code no longer reaches a model" in page.inner_text("#log")
+    assert page.locator("#versions [data-v]").count() == 1 and len(saved_versions(page, "OFF222")) == 1
+    page.wait_for_timeout(1000)
+    assert len(calls) == n
     ctx.close()

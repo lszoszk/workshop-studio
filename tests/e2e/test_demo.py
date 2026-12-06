@@ -89,5 +89,6 @@ def test_a_geneva_card_opens_the_seats_saved_apps_on_recorded_answers(base_url, 
     assert tab.locator("#versions [data-v]").count() == 1 and not tab.is_visible("#seatDialog")
     tab.frame_locator(".viewport > iframe:not(.back)").get_by_text("K7Q2MA's finder").wait_for(timeout=10000)
     assert tab.evaluate("() => localStorage.getItem('ws:seat')") == "K7Q2MA"
+    assert tab.inner_text("#event") == "AI for Human Rights Professionals · Geneva Human Rights Hub · ITU, 4 December 2026"   # the name they had
     log = tab.locator("#log").inner_text()
     assert "does not have the course" not in log and "could not reach its server" not in log
