@@ -788,6 +788,11 @@ def create_app(cfg: Config | None = None, transport: httpx.AsyncBaseTransport | 
     room_cache: dict[str, list] = {}
     room_hits: dict[str, deque] = defaultdict(deque)
 
+    def site_courses() -> list[str]:
+        """The course packs this server's copy of the site holds (site/courses/<id>/course.json): the admin page's links."""
+        d = cfg.site_dir / "courses" if cfg.site_dir else None
+        return sorted(p.parent.name for p in d.glob("*/course.json")) if d and d.is_dir() else []
+
     def room(course: str) -> list[dict]:
         if course not in room_cache:
             p = room_dir / f"{course}.json"
@@ -990,7 +995,7 @@ def create_app(cfg: Config | None = None, transport: httpx.AsyncBaseTransport | 
 td,th{{border-bottom:1px solid #ddd;padding:4px 8px;text-align:left}}form{{display:inline}}tr.off{{opacity:.5}}
 .bar{{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:12px 0}}.paused{{color:#b00;font-weight:600}}</style>
 <h1>Workshop Studio · admin</h1>{f"<p><b>{e(note)}</b></p>" if note else ""}
-<p>Room chat: <a href="/studio-api/admin/room?key={k}&amp;course=venice">Venice</a> · <a href="/studio-api/admin/room?key={k}&amp;course=geneva">Geneva</a></p>
+<p>Room chat and dashboard: {" · ".join(f'{e(c)} (<a href="/studio-api/admin/room?key={k}&amp;course={e(c)}">chat</a>, <a href="/studio-api/admin/dash?key={k}&amp;course={e(c)}">dash</a>)' for c in site_courses()) or "no course packs on this server"}</p>
 <div class="bar"><span class="{'paused' if s['paused'] else ''}">{'PAUSED: every seat is refused' if s['paused'] else 'Running'}</span>
 {form('resume' if s['paused'] else 'pause', 'Resume all seats' if s['paused'] else 'Kill switch: pause all seats')}
 <span class="{'paused' if s['mode'] == 'recorded' else ''}">{'RECORDED ANSWERS for everyone: no model is called' if s['mode'] == 'recorded' else 'Live models'}</span>

@@ -1,0 +1,5 @@
+{
+  "extends": "demo",
+  "storeId": "g1",
+  "roomId": "geneva"
+}

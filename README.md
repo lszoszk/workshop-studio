@@ -1,6 +1,6 @@
 # Workshop Studio
 
-**Try it without a model:** [the Geneva session with recorded answers](https://lszoszk.github.io/workshop-studio/?course=geneva&via=replay). No account and no AI model: the answers were recorded with Claude Sonnet 5.5 before the training.
+**Try it without a model:** [the demo with recorded answers](https://lszoszk.github.io/workshop-studio/?course=demo), the one-session exercise of the Geneva training. No account and no AI model: the answers were recorded with Claude Sonnet 5.5 before the training.
 
 **Licence:** the code is under the [PolyForm Noncommercial License 1.0.0](LICENSE.md): any noncommercial use, including by universities, NGOs and public institutions. Documents and data in `site/data` and `site/files` keep the terms of their sources (for instance, the [General Comments dataset](https://huggingface.co/datasets/lszoszk/treaty-bodies-general-comments) is CC BY-NC-SA 4.0).
 
@@ -23,9 +23,12 @@ What a participant sees grows with what they have done (Hick's law): before the 
 site/                  the studio (GitHub Pages): index.html, studio.js, runtime.js, config.json
 site/data/             data pack, schema.md, samples.json, system_prompt.md, prompts.json
 site/replay/           recorded answers for the no-model fallback
+site/courses/<id>/     course packs: course.json (what differs between courses; see the comment above CFG in studio.js).
+                       This repository has the demo; the events' packs live in a private repository and are served
+                       only by the studio's server, which lays its site/ over this one (server/deploy.sh)
 server/, worker/       the proxy to OpenRouter (VM) and its Cloudflare stand-in
 docs/api-contract.md   the contract between the studio and both servers
-docs/archive/session-plan-two-sessions.md   the two-session path (Sessions 7 and 8, course `full`): minute by minute; tag two-sessions-2026-11-15
+tools/check_packs.py   checks the course packs of the site as served (the deploy runs it)
 tools/build_data.py    rebuilds site/data from UHRI+, the UN Human Rights Database and HRC votes
 tools/bakeoff.py       every model on every workshop prompt, scored in headless Chrome
 tools/make_seats.py    seat codes and printable badge cards (tools/out/, git-ignored)
@@ -43,6 +46,8 @@ python3 -m http.server 8766 --bind 127.0.0.1 --directory site
 Open `http://localhost:8766/?via=replay` for recorded answers. For live models, run the server locally (`server/RUNBOOK.md`) and open `http://127.0.0.1:8766/?api=http://127.0.0.1:8011/studio-api#s=CODE` (`?api=` is honoured only on a local page, for a local server). `?via=<route id>` forces a route; `#s=CODE` passes a seat code; `?stage=s8` opens Session 8; `?wall=1` shows the app alone, for the projector; `?planpace=20` plays a planning session's notes in 20 seconds instead of two minutes (rehearsals; the tests use 1).
 
 After changing `studio.css`, `studio.js` or `preview-doc.js`, bump the `?v=` date on their links in `index.html` and `gallery/*.html`, so no browser keeps an old copy.
+
+The browser tests in `tests/e2e/test_studio.py` use the event courses, so they need the private repository of the events' packs next to this one (`../workshop-studio-events`, or `STUDIO_PACKS=path`) and are skipped without it; `tests/e2e/test_demo.py` tests what this repository serves alone.
 
 ## Data
 

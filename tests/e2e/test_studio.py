@@ -29,6 +29,11 @@ import pytest
 from playwright.sync_api import sync_playwright
 
 SITE = Path(__file__).resolve().parents[2] / "site"
+# the events' packs (6.12.2026): the private repository's site/, laid over site/ as the studio's server does (deploy.sh).
+# These tests use the event courses (full, venice, geneva); without the private repository next to this one they are
+# skipped, and tests/e2e/test_demo.py covers what the public site alone serves.
+PACKS = Path(os.environ.get("STUDIO_PACKS", SITE.parents[1] / "workshop-studio-events")) / "site"
+pytestmark = pytest.mark.skipif(not PACKS.is_dir(), reason=f"the events' packs are not at {PACKS} (STUDIO_PACKS=path)")
 TOOLS = SITE.parent / "tools"
 SHELF_MOCK = Path(__file__).with_name("shelf_mock.json")   # three pages, served as data/shelf.json where a test needs the shelf
 JARGON = re.compile(r"\b(tokens?|fingerprint|hash|regular expression|regex|JSON|HTML|SSE|API|iframe|sandbox)\b", re.I)
@@ -39,6 +44,11 @@ def base_url():
     class Quiet(http.server.SimpleHTTPRequestHandler):
         def log_message(self, *a):
             pass
+
+        def translate_path(self, path):   # a file site/ does not have comes from the packs' layer
+            local = super().translate_path(path)
+            other = PACKS / Path(local).relative_to(SITE) if Path(local).is_relative_to(SITE) else None
+            return str(other) if other and not os.path.exists(local) and other.exists() else local
 
     class Server(http.server.ThreadingHTTPServer):
         request_queue_size = 64   # the default backlog of 5 resets Chrome's parallel loads at boot
@@ -307,8 +317,8 @@ def build_plan(page):
     page.locator(".approve button.primary:not([disabled])").last.click()
 
 
-# Geneva (?course=geneva): the participant writes a brief on a card instead of picking a suggestion
-G1 = "?course=geneva&via=replay&planpace=1&reset=1"
+# Geneva as it ran (?course=geneva-live, private pack): the participant writes a brief on a card instead of picking a suggestion
+G1 = "?course=geneva-live&via=replay&planpace=1&reset=1"
 G1PACK = json.loads((SITE / "data/planning/g1-verbatim.json").read_text())
 G1HEAD = "Build this app. Follow my prompt and the plan; where they differ, the plan wins; where both are silent, keep it simple."
 
@@ -351,7 +361,7 @@ def test_nothing_starts_behind_the_password_gate(base_url, browser, fake_api):
     """On GitHub Pages gate.js asks for the preview's password first. The studio must not start behind it, or its seat question
     (a modal dialog) covers the password. The gate is off on localhost, so the test sets the gate's flag itself."""
     api, _ = fake_api
-    url = f"{base_url}?api={api}&course=geneva&reset=1"
+    url = f"{base_url}?api={api}&course=geneva-live&reset=1"
     ctx = browser.new_context()
     page = ctx.new_page()
     page.goto(url)
@@ -453,7 +463,7 @@ def test_geneva_switch_shows_the_jet_and_the_morse_and_is_remembered(base_url, b
     assert page.is_visible("#jetBtn")
     ctx.close()
     # the jet follows the steps done
-    ctx, page = eggs_page(browser, base_url, on=True, url=f"?api={api}&course=geneva&planpace=1&reset=1#s=TEST22")
+    ctx, page = eggs_page(browser, base_url, on=True, url=f"?api={api}&course=geneva-live&planpace=1&reset=1#s=TEST22")
     g1_started(page)
     g1_plan(page)
     build_plan(page)
@@ -545,7 +555,7 @@ def test_the_peacock_walks_once_at_seven_of_seven_when_the_switch_is_on(base_url
 def test_the_peacock_waits_for_the_wall_question(base_url, browser, fake_api):
     """With a wall to send to, "Show it to the room?" opens first; the peacock walks after it is closed."""
     api, _ = fake_api
-    ctx, page = eggs_page(browser, base_url, on=True, url=f"?api={api}&course=geneva&planpace=1&reset=1#s=TEST22")
+    ctx, page = eggs_page(browser, base_url, on=True, url=f"?api={api}&course=geneva-live&planpace=1&reset=1#s=TEST22")
     g1_started(page)
     g1_plan(page)
     build_plan(page)
@@ -645,7 +655,7 @@ def test_geneva_highlight_examples_fill_the_message_box(base_url, browser, fake_
     assert how.locator("[data-how=describe]").is_disabled() and how.locator("[data-how=edit]").is_disabled()
     assert "no model is connected" in how.locator("[data-how=describe]").inner_text()
     api, calls = fake_api
-    page.goto(base_url + f"?api={api}&course=geneva&planpace=1&reset=1#s=TEST22")   # live
+    page.goto(base_url + f"?api={api}&course=geneva-live&planpace=1&reset=1#s=TEST22")   # live
     g1_started(page)
     g1_plan(page, "freedom of expression online")
     change_how(page, "describe")
@@ -2526,7 +2536,7 @@ def test_the_seat_dialog_takes_enter_and_keeps_escape(base_url, browser, fake_ap
 
 
 def test_geneva_is_one_session(base_url, browser):
-    """?course=geneva (4 December): one session, no country picker, two models (Claude first), no Advanced, only the
+    """?course=geneva-live (4 December): one session, no country picker, two models (Claude first), no Advanced, only the
     General Comments on the shelf, the seven-step bar, and no tour unasked. Writing a brief on the card and building the
     Verbatim finder in recorded mode marks Brief, Data, Plan read, Plan approved and App built; a reload keeps them and
     ?reset=1 clears them."""
@@ -2534,7 +2544,7 @@ def test_geneva_is_one_session(base_url, browser):
     page = ctx.new_page()
     page.goto(base_url + G1)
     g1_started(page)
-    assert page.evaluate("document.body.dataset.course") == "geneva"
+    assert page.evaluate("document.body.dataset.course") == "geneva-live"
     assert not page.is_visible("#sessionSwitch") and not page.is_visible("#countryChip") and not page.is_visible("#lookBtn")
     assert page.eval_on_selector_all("#modelSelect option", "os => os.map(o => o.value)") == ["claude", "glm-eu"]
     assert not page.is_visible("#advBtn")
@@ -2717,7 +2727,7 @@ def test_a_plan_is_edited_by_hand_and_by_chat_and_built(base_url, browser, fake_
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(base_url + f"?api={api}&course=geneva&planpace=1&reset=1#s=TEST22")
+    page.goto(base_url + f"?api={api}&course=geneva-live&planpace=1&reset=1#s=TEST22")
     g1_started(page)
     brief = g1_plan(page, "freedom of expression online")
     first = page.evaluate("([p, k]) => window.__studioTest.defaultLook(p, k)", [G1PACK, "TEST22"])
@@ -2830,7 +2840,7 @@ def g1_app(browser, base_url, api, width=1440, height=900):
     """A Geneva participant with a seat: brief, plan and the first Verbatim finder built by the fake model (steps 1 to 5)."""
     ctx = browser.new_context(viewport={"width": width, "height": height})
     page = ctx.new_page()
-    page.goto(base_url + f"?api={api}&course=geneva&planpace=1&reset=1#s=TEST22")
+    page.goto(base_url + f"?api={api}&course=geneva-live&planpace=1&reset=1#s=TEST22")
     g1_started(page)
     g1_plan(page)
     build_plan(page)
@@ -3075,7 +3085,7 @@ def test_the_geneva_wall_shows_names_and_each_seats_newest_app(base_url, browser
 
 RDIR = SITE / "replay/claude"
 LOOK_IDS = [l["id"] for l in G1PACK["looks"]]
-LIVE_G1 = lambda api, extra="": f"?api={api}&course=geneva&planpace=1&reset=1{extra}#s=TEST22"
+LIVE_G1 = lambda api, extra="": f"?api={api}&course=geneva-live&planpace=1&reset=1{extra}#s=TEST22"
 BADGE = "#routeBadge"
 
 
@@ -3426,7 +3436,7 @@ def test_geneva_footnotes_reach_the_model_only_when_asked(base_url, browser, fak
     api, calls = fake_api
     ctx = browser.new_context(viewport={"width": 1366, "height": 800})
     page = ctx.new_page()
-    page.goto(base_url + f"?api={api}&course=geneva&planpace=1&reset=1#s=TEST22")
+    page.goto(base_url + f"?api={api}&course=geneva-live&planpace=1&reset=1#s=TEST22")
     g1_started(page)
     n = len(calls)
     page.fill("#input", "Hi, how are you? What does [[fn:12]] mean in a paragraph, and where is its footnote?")
@@ -3448,7 +3458,7 @@ def test_geneva_box_is_a_chat_before_the_first_app(base_url, browser, fake_api):
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(base_url + f"?api={api}&course=geneva&planpace=1&reset=1#s=TEST22")
+    page.goto(base_url + f"?api={api}&course=geneva-live&planpace=1&reset=1#s=TEST22")
     g1_started(page)
     assert "Ask me anything" in page.get_attribute("#input", "placeholder")
     n = len(calls)
@@ -3533,7 +3543,7 @@ def test_geneva_a_request_for_a_tool_in_the_box_is_offered_as_the_prompt(base_ur
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.goto(base_url + f"?api={api}&course=geneva&planpace=1&reset=1#s=TEST22")
+    page.goto(base_url + f"?api={api}&course=geneva-live&planpace=1&reset=1#s=TEST22")
     g1_started(page)
     ask = "How are you? Build me a tool that finds every paragraph on solitary confinement, with citations I can paste."
     n = len(calls)
@@ -3613,7 +3623,7 @@ def test_geneva_a_telegram_when_the_app_reaches_the_wall(base_url, browser, fake
     """With Geneva's extras on, an app sent to the wall brings a telegram: its tape spells the words in Morse, letter over code,
     then YOUR APP IS ON THE WALL STOP, the ITU fact and its source; × closes it."""
     api, _ = fake_api
-    ctx, page = eggs_page(browser, base_url, on=True, url=f"?api={api}&course=geneva&planpace=1&reset=1#s=TEST22")
+    ctx, page = eggs_page(browser, base_url, on=True, url=f"?api={api}&course=geneva-live&planpace=1&reset=1#s=TEST22")
     g1_started(page)
     g1_plan(page)
     build_plan(page)

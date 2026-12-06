@@ -1365,5 +1365,10 @@ def test_the_site_is_served_compressed_with_cors(tmp_path):
         assert r.headers.get("access-control-allow-origin") == "https://lszoszk.github.io" and len(r.json()["records"]) == 7304
         assert c.get("/studio-api/site/no-such-file.json").status_code == 404
         assert c.get("/studio-api/health").status_code == 200                 # the API is untouched
+        # the admin page links the room chat and dashboard of every course pack the site holds (site/courses/<id>/)
+        page = c.get("/studio-api/admin?key=admin-test").text
+        assert "course=demo" in page and "course=no-such" not in page
+        assert c.get("/studio-api/site/courses/demo/course.json").json()["via"] == "replay"
     with app_with(None) as c:
         assert c.get("/studio-api/site/index.html").status_code == 404
+        assert "no course packs on this server" in c.get("/studio-api/admin?key=admin-test").text

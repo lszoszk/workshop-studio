@@ -40,7 +40,7 @@ window.Tour = (function () {
     { at: '.foot-end', title: 'Along the edges',
       text: 'Messages (from your facilitator) and Gallery are at the top. Down here: Feedback, Tour, which starts this again, and About.' },
   ];
-  const geneva = () => ['geneva', 'ihrl'].includes(document.body.dataset.course);   // ihrl: Geneva's exercise (7.12.2026)
+  const geneva = () => document.body.dataset.flow === 'one-session';   // the one-session courses: demo, geneva, ihrl
   const venice = () => document.body.dataset.course === 'venice';
   let i = 0, root = null, onKey = null, steps = STEPS;   // steps: this run's, without a step whose element is not shown here
 

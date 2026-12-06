@@ -4,9 +4,12 @@
 #
 #   bash server/deploy.sh             # tests, sync code + prompt files, rebuild, restart, wait for health
 #   bash server/deploy.sh --dry-run   # print every step, touch nothing (no ssh at all)
-#   The seat list tools/out/seats.csv (tools/make_seats.py; git-ignored) is shipped when it exists, or
-#   SEATS_CSV=path. After the restart it is imported: new seats are added, known seats get the CSV's
-#   country/label/budget, and spending is kept.
+#   bash server/deploy.sh --engine-only   # without the events' packs (the private repository ../workshop-studio-events,
+#                                         # or PACKS=path): the VM then serves the public site alone
+#   SEATS_CSV=path ships a seat list (tools/make_seats.py; git-ignored) and imports it after the restart: new seats
+#   are added, known seats get the CSV's country/label/budget, and spending is kept. Without it the VM's seats
+#   and its copy of the list stay as they are (since 6.12.2026: tools/out/seats.csv is no longer picked up on its
+#   own, since an old list there would reset budgets topped up on the admin page).
 #
 # The OpenRouter key comes from ~/.env on this laptop and is written once to server/.env on the VM
 # (mode 600), together with a freshly generated STUDIO_ADMIN_KEY. It never goes into git or the image.
@@ -14,7 +17,10 @@ set -euo pipefail
 VM_HOST="${VM_HOST:-amuvmuser@150.254.115.204}"
 VM_DIR="${VM_DIR:-/home/amuvmuser/workshop-studio}"
 PORT=8011
-DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
+DRY=0; ENGINE_ONLY=0
+for a in "$@"; do
+  case "$a" in --dry-run) DRY=1 ;; --engine-only) ENGINE_ONLY=1 ;; *) echo "✗ unknown option $a"; exit 1 ;; esac
+done
 cd "$(dirname "$0")/.."
 STAMP="$(date +%Y%m%d-%H%M)"
 
@@ -44,9 +50,21 @@ done
 SITE_TMP="$(mktemp -d)"
 trap 'rm -rf "$SITE_TMP"' EXIT
 git archive HEAD site | tar -x -C "$SITE_TMP"
+# the events' packs (6.12.2026): the private repository's site/ laid over the public one, as committed there too. Without
+# them the rsync --delete below would take every event course off the VM, so a deploy without them stops unless
+# --engine-only. tools/check_packs.py refuses a file in both layers and a pack that names a file the site lacks.
+PACKS="${PACKS:-../workshop-studio-events}"
+if [ "$ENGINE_ONLY" = 1 ]; then
+  echo "  --engine-only: the public site alone; the VM loses the events' packs"
+else
+  [ -d "$PACKS/.git" ] || { echo "✗ $PACKS is not the private repository of the events' packs (PACKS=path, or --engine-only)"; exit 1; }
+  mkdir "$SITE_TMP/packs"
+  git -C "$PACKS" archive HEAD site | tar -x -C "$SITE_TMP/packs"
+  python3 tools/check_packs.py "$SITE_TMP/site" "$SITE_TMP/packs/site" | sed 's/^/  /'
+  cp -R "$SITE_TMP/packs/site/." "$SITE_TMP/site/"
+fi
 run rsync -az --delete "$SITE_TMP/site/" "$VM_HOST:$VM_DIR/site/"
 SEATS_CSV="${SEATS_CSV:-}"
-[ -z "$SEATS_CSV" ] && [ -f tools/out/seats.csv ] && SEATS_CSV=tools/out/seats.csv
 if [ -n "$SEATS_CSV" ]; then
   [ -f "$SEATS_CSV" ] || { echo "✗ SEATS_CSV=$SEATS_CSV does not exist"; exit 1; }
   # over ssh with umask 077 (mode 600): the rsync on macOS has no --chmod

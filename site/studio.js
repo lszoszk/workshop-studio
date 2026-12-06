@@ -41,25 +41,25 @@
     packs: {},           // planning packages by request id; null where there is none
     own: {},             // the participant's own files (own-files.js), by key: kept in this browser
     advanced: false,     // Basic shows one path through the exercises; Advanced (footer) shows the rest
-    course: 'full',      // 'geneva' (?course=geneva, one session), 'venice' (?course=venice) or 'full': see COURSE
+    course: 'full',      // the course's id, as in ?course= (site/courses/<id>/course.json): see CFG
     progress: { done: Array(7).fill(false), skipped: Array(7).fill(false) },   // the seven steps of the one-session course
     test: { shown: false, checks: [false, false, false], note: '' },   // the "Test your app" card (step 6); kept with the work
     wallAsked: false,    // "Show it to the room?" was opened once, at 100%; kept with the work, never asked twice
     lastLenses: [],      // the three perspectives of the previous "Suggest three improvements"
   };
-  // Everything that differs between the courses lives here, so no other code asks which course it is.
-  //   full:   the two-session Geneva path of before (S7, S8), the whole shelf, Advanced
-  //   venice: the Global Campus, three sessions (V1-V3), the course picks the requests
-  //   geneva: the one-session workshop of 4 December 2026 (G1)
+  // Everything that differs between the courses lives in a course pack, site/courses/<id>/course.json, so no other code
+  // asks which course it is. The public site has the demo (and full, venice, geneva, poznan, ihrl until 8.12.2026); the
+  // events' packs come from the private repository workshop-studio-events, laid over site/ on the studio's server
+  // (its docs/split-plan-public-demo-and-event-packs.md). A pack's keys:
   // sessions: its session ids, shown as 1, 2, 3.  promptKey: the field of prompts.json that gives a request its session.
   // storeId: the course part of the key a participant's work is kept under (the two-session path keeps 'geneva', the id
-  // it had before there were three courses, so earlier work still loads).  roomId: the room chat's course.
+  // it had before there were three courses, so earlier work still loads).  roomId: the course the server knows it by (room chat, dashboard, wall): geneva-live keeps geneva's.
   // models: the menu, in order (null: every model).  country: whether there is a country picker.  advanced: whether the
   // Advanced switch exists.  wallWithoutAdvanced / ignoreLevel: the course, not Advanced, picks the requests.
   // ownSession: the one session where one's own files are allowed without Advanced.  askDirect: "Ask the model directly"
   // in the later sessions.  tour: starts by itself on a first visit.  pace: seconds the recorded planning takes.
   // files: null (the shelf without the Venice-only files), 'session' (what the open session's requests read) or a list.
-  // kit: the take-home kit's requests and data.  planBrief: the facilitator's brief button.  event: the key in config.json.
+  // kit: the take-home kit's requests and data.  planBrief: the facilitator's brief button.  event: the title in the header.
   // feedbackHint, improveSwap, courseLink, look, progress: the feedback box's hint, one way to improve, the course-page
   // link, the Look inside menu and the seven-step bar.  briefCard: the participant writes a brief from labelled paragraphs
   // (a pack with free_brief) instead of picking a suggestion.  insideFile: "Open" on the General Comments shelf card shows
@@ -71,62 +71,15 @@
   // comes under it, and the bar starts with Data.  backup: when the model or the server fails, the participant or the facilitator
   // switches to recorded answers (the badge, the error boxes, the admin page's "Recorded answers for everyone"), and recorded mode
   // plays the whole session: the app recorded beforehand for the plan's look, three recorded ideas, a recorded improvement.
-  const COURSE = {
-    full: {
-      sessions: ['S7', 'S8'], promptKey: 'session', storeId: 'geneva', roomId: 'full', models: null, country: true,
-      advanced: true, wallWithoutAdvanced: false, ignoreLevel: false, ownSession: null, askDirect: true, tour: true, pace: 80,
-      files: null, planBrief: true, event: 'event', feedbackHint: null, improveSwap: false, courseLink: false, look: true, progress: false, briefCard: false, insideFile: false,
-      kit: {
-        steps: [['Session 1', 's7-1-dashboard', true], ['Session 1', 's7-3-quote-check', false], ['Session 1', 's7-1b-ask-data', false],
-          ['Session 2', 's7-4-extract', true], ['Session 2', 's7-4b-run-ten', false], ['Session 2', 's7-4c-show-broken', false],
-          ['Session 2', 's8-1-verbatim', true], ['Session 2', 's8-5-wiki', true]],
-        data: ['uhri', 'gc', 'pdf_text', 'pdf_ten', 'wiki', 'library'],
-      },
-    },
-    venice: {
-      sessions: ['V1', 'V2', 'V3'], promptKey: 'venice', storeId: 'venice', roomId: 'venice', models: ['glm-eu', 'claude'], country: true,
-      advanced: false, wallWithoutAdvanced: true, ignoreLevel: true, ownSession: 'V3', askDirect: true, tour: true, pace: 20,
-      files: 'session', planBrief: false, event: 'event_venice', feedbackHint: 'e.g. I pasted a quotation into Check and nothing happened',
-      improveSwap: true, courseLink: true, look: true, progress: false, briefCard: false, insideFile: false,
-      kit: {
-        steps: [['Session 1', 's8-1-verbatim', true], ['Session 1', 's8-1b-gc-quote-check', false],
-          ['Session 2', 's8-3-voting', true], ['Session 2', 's8-3c-alignment', false],
-          ['Session 3', 's7-1-dashboard', true], ['Session 3', 's7-1b-ask-data', false]],
-        data: ['uhri', 'gc', 'hrc'],
-      },
-    },
-    geneva: {
-      sessions: ['G1'], promptKey: 'geneva', storeId: 'g1', roomId: 'geneva', models: ['claude', 'glm-eu'], country: false,
-      advanced: false, wallWithoutAdvanced: true, ignoreLevel: true, ownSession: null, askDirect: false, tour: true, pace: 25,
-      files: ['gc'], planBrief: false, event: 'event_geneva', feedbackHint: null, improveSwap: false, courseLink: false, look: false, progress: true, briefCard: true, insideFile: true,
-      keepModel: true, ideas: true, signWall: true, dataFirst: true, highlights: true, slides: 'slides/geneva-intro.html',
-      elsewhere: true,   // About's "In Copilot or ChatGPT": the same seven steps there, with two films (3.12.2026)
-      // About's tools: today's data first, then the kit's At home exercise (HRC votes), then the rest (3.12.2026)
-      toolOrder: ['UN Human Rights Database', 'HRC Voting', 'UHRI+', 'Travaux préparatoires', 'HUDOC Researcher'],
-      gallery: 'geneva',   // the top bar's Gallery opens gallery/?course=geneva: this session's app, built by its two models
-      eggs: true,      // the footer's "Geneva" switch and its five quiet extras (see 'Geneva's quiet extras')
-      backup: true,   // the backup plan: recorded mode covers the whole session (see 'Recorded mode in Geneva')
-      defaultModel: 'claude',   // Venice: no error in Claude's 136 builds, GLM's in about one of three; GLM stays a click away
-      kit: { steps: [['Session 1', 'g1-verbatim', true], ['At home', 'g-home-hrc', true]], data: ['gc', 'hrc_all'] },
-    },
-    // Forum Podatkowe UAM, Poznań, 19 November 2026 (?course=poznan): one live build on the GAAR Council's resolutions, in
-    // Polish, on Claude. The two data files go onto the shelf by themselves and are attached, the request waits in the chat
-    // box for the room's wish, and the seat is the event's own (no code to type; the server switches it off at 11:35).
-    poznan: {
-      sessions: ['P1'], promptKey: 'poznan', storeId: 'poznan', roomId: 'poznan', models: ['claude'], country: false,
-      advanced: false, wallWithoutAdvanced: true, ignoreLevel: true, ownSession: 'P1', askDirect: false, tour: false, pace: 20,
-      files: [], planBrief: false, event: 'event_poznan', feedbackHint: null, improveSwap: false, courseLink: false, look: false, progress: false, briefCard: false, insideFile: false,
-      keepModel: true, defaultModel: 'claude', seat: 'KM7KD4', phones: true,
-      preload: [['data/poznan/uchwaly.json', 'uchwaly.json'], ['data/poznan/punkty.json', 'punkty.json']],
-      request: 'Zbuduj aplikację „Opinie Rady PUO”: przegląd i wyszukiwarkę uchwał Rady do Spraw Przeciwdziałania Unikaniu Opodatkowania (2019–2026). Cały interfejs po polsku.\n\nDane: dwa dołączone pliki. uchwaly.json to 74 uchwały (id, nr, date, outcome, scheme_type_name, tax, taxpayer_type, pdf_url…), punkty.json to 5613 fragmentów ich tekstu (doc_id wskazuje uchwałę; text, page).\n\nCo ma umieć:\n- domyślnie wyszukiwarka pokazuje punkty (fragmenty z punkty.json), nie uchwały: każdy wynik to jeden punkt z podświetlonym trafieniem, stroną i numerem uchwały, z której pochodzi; nad listą liczba trafień;\n- filtry: rok, rozstrzygnięcie (outcome), podatek; filtrują punkty według ich uchwały;\n- kliknięcie punktu otwiera kartę jego uchwały: numer, data, rozstrzygnięcie, schemat, link do PDF na gov.pl.\n\nZasady: pokazuj tylko to, co jest w danych; niczego nie oceniaj i nie streszczaj.\n\nŻyczenie z sali: ',
-      kit: { steps: [], data: [] },
-    },
-  };
-  // Poznań, 7 December 2026 (?course=ihrl): Geneva's exercise for Łukasz's students of "Międzynarodowa ochrona praw człowieka
-  // w świecie cyfrowym", under a course of its own: its own wall, chat, statistics and saved work; no Geneva extras or slides
-  COURSE.ihrl = { ...COURSE.geneva, storeId: 'ihrl', roomId: 'ihrl', event: 'event_ihrl', slides: null, eggs: false,
-    workshop: 'University class' };
-  let CFG = COURSE.full;   // set again at boot, once the course is known
+  // via: the route the course always takes, as ?via= does (the demo: 'replay').  extends: a course whose keys it starts
+  // from, its own winning (geneva, ihrl and the private geneva-live extend the demo).
+  const COURSE_ID = /^[a-z0-9-]{1,20}$/;   // as the server's COURSE_SLUG: no path climbs out of courses/
+  let CFG = {};   // the course's keys, set at boot (loadCourse)
+  async function loadCourse(id) {
+    if (!COURSE_ID.test(id || '')) throw new Error('not a course id: ' + id);
+    const own = await getJSON(`courses/${id}/course.json`);
+    return own.extends ? { ...(await getJSON(`courses/${own.extends}/course.json`)), ...own } : own;
+  }
   // a request's session in this course (the course's field of prompts.json)
   const sessionOf = (p) => p[CFG.promptKey];
   // the participant's own files: Advanced, or the one session built on one's own idea
@@ -258,20 +211,23 @@
       getText('vendor/chart.umd.min.js'), getText('runtime.js'),
     ]);
     Object.assign(S, { config, index, prompts: prompts.prompts, schema, samples, sysmd, chart, runtime });
-    // the course (?course=, remembered): venice, geneva (one session) or full (two sessions; also ?course=geneva-full).
+    // the course (?course=, or remembered): its pack, else the site's default course, else the demo (a site without the
+    // events' packs, such as GitHub Pages). config.course_aliases: old names (geneva-full is full).
     // ws:course2 is a new key on purpose: the old ws:course held 'geneva' for the two-session path, which now means G1.
     const asked = params.get('course');
-    S.course = asked ? ({ venice: 'venice', geneva: 'geneva', ihrl: 'ihrl', full: 'full', 'geneva-full': 'full', poznan: 'poznan' }[asked] || 'full')
-      : (COURSE[localGet('ws:course2')] ? localGet('ws:course2') : 'full');
+    const want = asked ? (config.course_aliases || {})[asked] || asked : localGet('ws:course2') || config.default_course;
+    for (const id of [...new Set([want, config.default_course, 'demo'])]) {
+      try { CFG = await loadCourse(id); S.course = id; break; } catch (e) { /* not on this site: the next one */ }
+    }
+    if (asked && S.course !== want) S.courseMissing = asked;   // said in the chat once the studio has started
     localSet('ws:course2', S.course);
-    CFG = COURSE[S.course];
     document.body.dataset.course = S.course;
-    document.body.classList.toggle('venice', CFG === COURSE.venice);   // the stylesheet's hook
+    document.body.dataset.flow = CFG.dataFirst ? 'one-session' : 'sessions';   // tour.js: which tour
+    document.body.classList.toggle('venice', S.course === 'venice');
     $('courseLink').hidden = !CFG.courseLink;
     if (CFG.gallery) document.querySelector('a.top-link[href="gallery/"]').href = 'gallery/?course=' + CFG.gallery;
-    const event = config[CFG.event] || config.event;
-    $('event').textContent = event;
-    $('brand').title = event;
+    $('event').textContent = CFG.event;
+    $('brand').title = CFG.event;
     if (CFG.feedbackHint) $('feedbackText').placeholder = CFG.feedbackHint;
     $('lookBtn').closest('.menu').hidden = !CFG.look;
     $('progress').hidden = !CFG.progress;
@@ -318,11 +274,11 @@
     else await resumeSent();
     if (CFG.preload) await preloadCourseFiles();
     if (CFG.phones) phonesButtons();
-    track('open', { course: S.course, route: S.route.type, session: S.session, model: S.model, has_seat: !!S.seatCode, apps: S.versions.length,
+    track('open', { course: CFG.roomId, route: S.route.type, session: S.session, model: S.model, has_seat: !!S.seatCode, apps: S.versions.length,
       w: innerWidth, ua: /Firefox/.test(navigator.userAgent) ? 'firefox' : /Edg\//.test(navigator.userAgent) ? 'edge' : /Chrome/.test(navigator.userAgent) ? 'chrome' : /Safari/.test(navigator.userAgent) ? 'safari' : 'other' });
     Room.start();
     if (CFG.backup) {
-      if (S.route.type === 'replay' && !params.get('via') && S.recBy == null) {   // no server answered at boot: said at once, and told when one does
+      if (S.route.type === 'replay' && !(params.get('via') || CFG.via) && S.recBy == null) {   // no server answered at boot: said at once, and told when one does
         S.recBy = 'auto';
         S.watchBase = S.watchBase || Track.base();
         note('The studio could not reach its server just now, so it plays recorded answers for the moment. It will offer the live model as soon as the server answers; your work stays.');
@@ -340,6 +296,7 @@
       else note(`Hello! Ask me anything, or pick a suggestion below. To build an app, first drag a file from <b>Your files</b> into the chat` +
         (countryUsed() ? `: your country is <b>${esc(S.country)}</b>, with ${fmt(S.countryCount)} UN recommendations and observations.` : '.'));
     }
+    if (S.courseMissing) note(`This site does not have the course <b>${esc(S.courseMissing)}</b>, so it opens ${S.course === 'demo' ? 'the demo, with recorded answers' : 'the studio\'s usual course'}.`);
   }
 
   // A back-up for when a plan or a build fails: a gallery app comes in as a version of its own, with the plan
@@ -411,7 +368,7 @@
       const r = url && local(url.hostname) && { id: 'local', type: 'server', label: 'Local test server', base: api.replace(/\/$/, '') };
       if (r && ((await healthy(r)) || (boot && CFG.backup && (await healthySoon(r))))) return r;
     }
-    const forced = params.get('via');
+    const forced = params.get('via') || CFG.via;   // the demo always takes the recordings
     for (const r of S.config.routes) {
       if (S.routesDown.has(r.id) || (forced && r.id !== forced)) continue;
       if (r.type === 'server' && ((await healthy(r)) || (boot && CFG.backup && (await healthySoon(r))))) return r;
@@ -2156,7 +2113,7 @@
       const blob = new Blob([html], { type: 'text/html' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `garage-research-kit-${CFG.country ? slugOf(S.country) : S.course}.html`;
+      a.download = `garage-research-kit-${CFG.country ? slugOf(S.country) : CFG.roomId}.html`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       track('kit', { mb: Math.round(blob.size / 1e5) / 10, apps: apps.length });
@@ -4209,7 +4166,7 @@
       const res = await fetch(S.route.base + '/gallery', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ seat: S.seatCode, title: titleOf(v.html), model: v.model, prompt_id: v.promptId || null,
-          html: '<!-- poznan-files: ' + JSON.stringify(names) + ' -->\n' + v.html, files, course: 'poznan' }),
+          html: '<!-- poznan-files: ' + JSON.stringify(names) + ' -->\n' + v.html, files, course: CFG.roomId }),
       });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) { note(esc(j.error || 'Serwer nie przyjął aplikacji.')); return; }
@@ -4866,7 +4823,7 @@
     mark(n) {
       if (!CFG.progress || S.progress.done[n - 1]) return;
       S.progress.done[n - 1] = true;
-      track('progress', { step: n, secs: Math.round((performance.now() - Track.t0) / 1000), course: S.course });
+      track('progress', { step: n, secs: Math.round((performance.now() - Track.t0) / 1000), course: CFG.roomId });
       save();
       this.render();
       this.allDone();
@@ -4874,7 +4831,7 @@
     skip(n) {
       if (!CFG.progress || S.progress.done[n - 1]) return;
       S.progress.done[n - 1] = S.progress.skipped[n - 1] = true;
-      track('progress_skip', { step: n, course: S.course });
+      track('progress_skip', { step: n, course: CFG.roomId });
       save();
       this.render();
       this.allDone();

@@ -1,0 +1,69 @@
+{
+  "sessions": [
+    "G1"
+  ],
+  "promptKey": "geneva",
+  "storeId": "demo",
+  "roomId": "demo",
+  "models": [
+    "claude",
+    "glm-eu"
+  ],
+  "country": false,
+  "advanced": false,
+  "wallWithoutAdvanced": true,
+  "ignoreLevel": true,
+  "ownSession": null,
+  "askDirect": false,
+  "tour": true,
+  "pace": 25,
+  "files": [
+    "gc"
+  ],
+  "planBrief": false,
+  "event": "Garage Research · a demo with recorded answers",
+  "feedbackHint": null,
+  "improveSwap": false,
+  "courseLink": false,
+  "look": false,
+  "progress": true,
+  "briefCard": true,
+  "insideFile": true,
+  "keepModel": true,
+  "ideas": true,
+  "signWall": true,
+  "dataFirst": true,
+  "highlights": true,
+  "slides": null,
+  "elsewhere": true,
+  "toolOrder": [
+    "UN Human Rights Database",
+    "HRC Voting",
+    "UHRI+",
+    "Travaux préparatoires",
+    "HUDOC Researcher"
+  ],
+  "gallery": "geneva",
+  "eggs": false,
+  "backup": true,
+  "defaultModel": "claude",
+  "kit": {
+    "steps": [
+      [
+        "Session 1",
+        "g1-verbatim",
+        true
+      ],
+      [
+        "At home",
+        "g-home-hrc",
+        true
+      ]
+    ],
+    "data": [
+      "gc",
+      "hrc_all"
+    ]
+  },
+  "via": "replay"
+}
