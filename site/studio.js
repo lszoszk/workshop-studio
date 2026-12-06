@@ -122,6 +122,10 @@
       kit: { steps: [], data: [] },
     },
   };
+  // Poznań, 7 December 2026 (?course=ihrl): Geneva's exercise for Łukasz's students of "Międzynarodowa ochrona praw człowieka
+  // w świecie cyfrowym", under a course of its own: its own wall, chat, statistics and saved work; no Geneva extras or slides
+  COURSE.ihrl = { ...COURSE.geneva, storeId: 'ihrl', roomId: 'ihrl', event: 'event_ihrl', slides: null, eggs: false,
+    workshop: 'University class' };
   let CFG = COURSE.full;   // set again at boot, once the course is known
   // a request's session in this course (the course's field of prompts.json)
   const sessionOf = (p) => p[CFG.promptKey];
@@ -257,7 +261,7 @@
     // the course (?course=, remembered): venice, geneva (one session) or full (two sessions; also ?course=geneva-full).
     // ws:course2 is a new key on purpose: the old ws:course held 'geneva' for the two-session path, which now means G1.
     const asked = params.get('course');
-    S.course = asked ? ({ venice: 'venice', geneva: 'geneva', full: 'full', 'geneva-full': 'full', poznan: 'poznan' }[asked] || 'full')
+    S.course = asked ? ({ venice: 'venice', geneva: 'geneva', ihrl: 'ihrl', full: 'full', 'geneva-full': 'full', poznan: 'poznan' }[asked] || 'full')
       : (COURSE[localGet('ws:course2')] ? localGet('ws:course2') : 'full');
     localSet('ws:course2', S.course);
     CFG = COURSE[S.course];
@@ -1198,10 +1202,10 @@
   function chatNote(plan) {
     if (!CFG.briefCard || plan) return '';
     const facts = modelFacts();
-    if (S.versions.length) return `\n\n(Studio note, Geneva workshop: ${facts} If asked where their words go, answer from these facts.)`;
+    if (S.versions.length) return `\n\n(Studio note, ${CFG.workshop || 'Geneva workshop'}: ${facts} If asked where their words go, answer from these facts.)`;
     const d = (S.index && S.index.datasets && S.index.datasets.gc) || {};
     const cur = S.progress.done.indexOf(false);
-    const base = `Geneva workshop. The participant has one file, already in the studio: the UN treaty bodies' General Comments, paragraph by paragraph (${d.count ? fmt(d.count) + ' paragraphs, ' : ''}ten committees, in English). ` +
+    const base = `${CFG.workshop || 'Geneva workshop'}. The participant has one file, already in the studio: the UN treaty bodies' General Comments, paragraph by paragraph (${d.count ? fmt(d.count) + ' paragraphs, ' : ''}ten committees, in English). ` +
       'The paragraphs stay in English, word for word; only labels, notes and help text can be in another language. ' +
       'The steps: look inside the file, write the prompt (the button "Write your prompt"), answer three questions and approve the plan, build, test, improve. ' +
       (cur >= 0 ? `Their next step: ${Progress.HINTS[cur]}. ` : '') +

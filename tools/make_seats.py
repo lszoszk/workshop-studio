@@ -39,6 +39,11 @@ ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I/L
 BASE_URL = "https://lszoszk.github.io/workshop-studio/"
 GENEVA_URL = BASE_URL + "?course=geneva"
 GENEVA_BACKUP = "https://150.254.115.204/studio-api/site/?course=geneva"
+# the courses with cards of their own: the label of their seats, the country shown, and the line at the top of each card
+CARD_COURSES = {
+    "geneva": {"name": "Geneva", "country": "Switzerland", "where": "Geneva, 4.12.2026"},
+    "ihrl": {"name": "IHRL", "country": "Poland", "where": "Poznań, 7.12.2026"},   # Łukasz's students (7.12.2026)
+}
 
 
 def code():
@@ -62,11 +67,11 @@ def main():
     ap.add_argument("--budget", type=float, default=8.0)
     ap.add_argument("--base-url", default=BASE_URL)
     ap.add_argument("--backup-url", help="the studio's second home, printed under the link (e.g. https://150.254.115.204/studio-api/site/?course=geneva)")
-    ap.add_argument("--course", choices=["geneva"], help="the cards of one course (see above)")
+    ap.add_argument("--course", choices=sorted(CARD_COURSES), help="the cards of one course (see above)")
     ap.add_argument("--password-file", type=Path, help="--course geneva: a file with the password of the gate, printed on the cards")
     ap.add_argument("--force", action="store_true", help="--course geneva: write new codes over an earlier seats-geneva.csv")
     a = ap.parse_args()
-    if a.course == "geneva":
+    if a.course in CARD_COURSES:
         return geneva(a)
 
     import json
@@ -138,19 +143,20 @@ def gate_password(path: Path | None) -> str:
     return pw
 
 
-def geneva_card(s: dict, password: str) -> str:
+def geneva_card(s: dict, password: str, course: str = "geneva") -> str:
     short = lambda u: html.escape(u.replace("https://", "")).replace("/?", "/<wbr>?", 1)
+    url, backup = BASE_URL + "?course=" + course, GENEVA_BACKUP.replace("?course=geneva", "?course=" + course)
     return f"""<div class="card">
-  <div class="top"><span class="logo">GR <b>&gt;_</b></span><span class="what">Garage Research · Geneva, 4.12.2026</span><span class="lab">{html.escape(s["label"])}</span></div>
+  <div class="top"><span class="logo">GR <b>&gt;_</b></span><span class="what">Garage Research · {CARD_COURSES[course]["where"]}</span><span class="lab">{html.escape(s["label"])}</span></div>
   <div class="mid">
     <div class="txt">
       <div class="k">Your seat code</div><div class="code">{html.escape(s["code"])}</div>
-      <div class="k">Studio</div><div class="v">{short(GENEVA_URL)}</div>
+      <div class="k">Studio</div><div class="v">{short(url)}</div>
       <div class="k">Password</div><div class="v">{html.escape(password)}</div>
     </div>
-    <div class="qr">{qr_svg(GENEVA_URL + "#s=" + s["code"])}<div class="n">scan to open</div></div>
+    <div class="qr">{qr_svg(url + "#s=" + s["code"])}<div class="n">scan to open</div></div>
   </div>
-  <div class="alt"><div class="k">Does not open? The same password and code at</div><span class="u">{html.escape(GENEVA_BACKUP.replace("https://", ""))}</span></div>
+  <div class="alt"><div class="k">Does not open? The same password and code at</div><span class="u">{html.escape(backup.replace("https://", ""))}</span></div>
   <div class="foot">A live model with a small budget: if it runs out, tell the facilitator. No personal or confidential data.</div>
 </div>"""
 
@@ -179,25 +185,28 @@ body { margin: 0; font: 10.5pt/1.35 -apple-system, "Helvetica Neue", Arial, sans
 
 
 def geneva(a) -> None:
-    out_csv, out_html = OUT / "seats-geneva.csv", OUT / "geneva-seat-cards.html"
+    """The cards of one course in CARD_COURSES (Geneva first, hence the name)."""
+    k = a.course
+    c_ = CARD_COURSES[k]
+    out_csv, out_html = OUT / f"seats-{k}.csv", OUT / f"{k}-seat-cards.html"
     if out_csv.exists() and not a.force:
         raise SystemExit(f"{out_csv} is already there (its codes may be printed or on the server). --force writes new ones.")
     password = gate_password(a.password_file)
-    labels = [f"Geneva {i + 1:02d}" for i in range(a.n)] + [f"Geneva facilitator {i + 1}" for i in range(a.facilitators)]
+    labels = [f"{c_['name']} {i + 1:02d}" for i in range(a.n)] + [f"{c_['name']} facilitator {i + 1}" for i in range(a.facilitators)]
     used, seats = set(), []
     for label in labels:
         c = code()
         while c in used:
             c = code()
         used.add(c)
-        seats.append({"code": c, "country": "Switzerland", "label": label, "budget": a.budget})
+        seats.append({"code": c, "country": c_["country"], "label": label, "budget": a.budget})
     OUT.mkdir(exist_ok=True)
     with out_csv.open("w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=["code", "country", "label", "budget"])
         w.writeheader()
         w.writerows(seats)
-    page = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Geneva seat cards</title><style>{GENEVA_STYLE}</style>'
-            f'</head><body><div class="grid">{"".join(geneva_card(s, password) for s in seats)}</div></body></html>')
+    page = (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{c_["name"]} seat cards</title><style>{GENEVA_STYLE}</style>'
+            f'</head><body><div class="grid">{"".join(geneva_card(s, password, k) for s in seats)}</div></body></html>')
     out_html.write_text(page, encoding="utf-8")
     done = [out_csv.name, out_html.name]
     try:
@@ -206,10 +215,10 @@ def geneva(a) -> None:
             b = p.chromium.launch(channel="chrome")
             pg = b.new_page()
             pg.set_content(page)
-            pg.pdf(path=str(OUT / "geneva-seat-cards.pdf"), format="A4", print_background=True,
+            pg.pdf(path=str(OUT / f"{k}-seat-cards.pdf"), format="A4", print_background=True,
                    margin={"top": "10mm", "bottom": "10mm", "left": "10mm", "right": "10mm"})
             b.close()
-        done.append("geneva-seat-cards.pdf")
+        done.append(f"{k}-seat-cards.pdf")
     except Exception as e:   # noqa: BLE001 — the HTML prints from any browser
         print(f"no PDF ({type(e).__name__}): print {out_html.name} from a browser")
     print(f"{len(seats)} seats (${a.budget:g} each) -> tools/out/: " + ", ".join(done))

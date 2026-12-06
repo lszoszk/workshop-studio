@@ -51,3 +51,17 @@ def test_a_wrong_password_writes_nothing_and_a_second_run_keeps_the_codes(geneva
     assert (out / "seats-geneva.csv").read_text() == first
     geneva("open sesame", "--force")
     assert (out / "seats-geneva.csv").read_text() != first
+
+
+def test_ihrl_cards_open_their_own_course(geneva, monkeypatch, tmp_path):
+    """--course ihrl (7.12.2026): the same cards for Łukasz's students: IHRL labels, Poland, ?course=ihrl on both addresses."""
+    (tmp_path / "pw.txt").write_text("open sesame\n")
+    monkeypatch.setattr(sys, "argv", ["make_seats.py", "--course", "ihrl", "--n", "2", "--facilitators", "1", "--budget", "3",
+                                      "--password-file", str(tmp_path / "pw.txt")])
+    make_seats.main()
+    out = tmp_path / "out"
+    seats = list(csv.DictReader((out / "seats-ihrl.csv").open()))
+    assert [s["label"] for s in seats] == ["IHRL 01", "IHRL 02", "IHRL facilitator 1"] and {s["budget"] for s in seats} == {"3.0"}
+    assert {s["country"] for s in seats} == {"Poland"}
+    page = (out / "ihrl-seat-cards.html").read_text()
+    assert "Poznań, 7.12.2026" in page and "studio-api/site/?course=ihrl" in page and "course=geneva" not in page

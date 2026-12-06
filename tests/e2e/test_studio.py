@@ -3396,6 +3396,29 @@ def test_a_skipped_step_can_be_undone(base_url, browser):
     ctx.close()
 
 
+def test_ihrl_is_genevas_exercise_under_its_own_name(base_url, browser, fake_api):
+    """?course=ihrl (Poznań, 7.12.2026): Geneva's exercise (the data first, the prompt card, the same file) for Łukasz's
+    students, under a course of its own: the header names their course, no Geneva switch or slides, its own room and
+    wall, and the model's note says a university class, not the Geneva workshop."""
+    api, calls = fake_api
+    ctx = browser.new_context(viewport={"width": 1366, "height": 800})
+    page = ctx.new_page()
+    page.goto(base_url + f"?api={api}&course=ihrl&planpace=1&reset=1#s=TEST22")
+    g1_started(page)
+    assert page.get_attribute("body", "data-course") == "ihrl"
+    assert "Międzynarodowa ochrona praw człowieka w świecie cyfrowym" in page.text_content("#event")
+    assert page.is_visible(".brief-card") and not page.is_visible("#genevaBtn") and not page.is_visible("#slidesLink")
+    n = len(calls)
+    page.fill("#input", "Hi, how are you? What can you do for me here, and where do I start?")
+    page.click("#sendBtn")
+    page.wait_for_function("() => /I'm well, thank you/.test(document.getElementById('log').textContent) && document.getElementById('building').hidden", timeout=20000)
+    asked = calls[-1]["messages"][-1]["content"]
+    assert len(calls) == n + 1 and calls[-1].get("datasets") == ["gc"]
+    assert "(Studio note: University class. The participant has one file" in asked and "Geneva" not in asked
+    assert page.evaluate("() => Object.keys(localStorage).some((k) => k.startsWith('ws:work:') && k.includes(':ihrl:'))")
+    ctx.close()
+
+
 def test_geneva_footnotes_reach_the_model_only_when_asked(base_url, browser, fake_api):
     """3.12.2026: gc.json has each paragraph's footnotes, but the model's description of the file does not name them, so apps
     are built as before; a message about footnotes (or one that quotes a [[fn:n]] mark) carries the studio's note on the

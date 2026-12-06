@@ -63,7 +63,7 @@
     document.title = `${item.title} · the wall`;
   } else {
     // ?course=geneva: an app of the one-session course's own gallery (geneva.json)
-    const course = params.get('course') === 'geneva' ? 'geneva' : null, keep = course ? '&course=' + course : '';
+    const course = ['geneva', 'ihrl'].includes(params.get('course')) ? params.get('course') : null, keep = course ? '&course=' + course : '';
     const g = await text(course ? 'geneva.json' : 'gallery.json').then(JSON.parse);
     if (course) document.querySelector('.bar a').href = './?course=' + course;
     html = await text('apps/' + app + '.html');
