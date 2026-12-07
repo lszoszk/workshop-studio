@@ -59,8 +59,8 @@ MODELS: dict[str, Model] = {m.key: m for m in [
           worker_id="anthropic/claude-sonnet-5.5", worker_host="amazon-bedrock/us-east-1", vision=True),
     Model("glm-cn", "z-ai/glm-5.3", "z-ai", "GLM-5.3 (developer's service)", "Z.AI", "CN",
           1.4, 4.4, fallback="glm-eu", reasoning="medium", edit_reasoning="low"),
-    Model("glm-eu", "z-ai/glm-5.3", "mistral/nvfp4/eu", "GLM-5.3 (run in the EU)", "Mistral", "EU",
-          1.54, 4.84, fallback="claude", reasoning="medium", edit_reasoning="low"),   # Claude second (11.11.2026)
+    Model("glm-eu", "z-ai/glm-5.3", "mistral/zdr", "GLM-5.3 (run in the EU)", "Mistral", "EU",
+          1.4, 4.4, fallback="claude", reasoning="medium", edit_reasoning="low"),   # Claude second (11.11.2026); 7.12.2026: OpenRouter dropped mistral/nvfp4/eu, so mistral/zdr
     Model("fast", "deepseek/deepseek-v4.1-flash", None, "DeepSeek V4.1 Flash", "any ZDR host", None,
           0.45, 1.8, fallback="mistral"),     # the dearest ZDR endpoint, so an estimate never undercharges
 ]}

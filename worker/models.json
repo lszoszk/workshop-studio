@@ -43,12 +43,12 @@
   {
    "key": "glm-eu",
    "id": "z-ai/glm-5.3",
-   "host": "mistral/nvfp4/eu",
+   "host": "mistral/zdr",
    "label": "GLM-5.3 (run in the EU)",
    "host_label": "Mistral",
    "host_region": "EU",
-   "price_in": 1.54,
-   "price_out": 4.84,
+   "price_in": 1.4,
+   "price_out": 4.4,
    "fallback": "claude",
    "reasoning": "medium",
    "vision": false

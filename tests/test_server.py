@@ -257,7 +257,7 @@ def test_every_request_is_pinned_with_zdr(env):
 def test_glm_on_two_hosts(env):
     env.client.post("/studio-api/chat", json=body(model="glm-cn"))
     env.client.post("/studio-api/chat", json=body(model="glm-eu"))
-    assert [r["provider"]["only"] for r in env.fake.requests] == [["z-ai"], ["mistral/nvfp4/eu"]]
+    assert [r["provider"]["only"] for r in env.fake.requests] == [["z-ai"], ["mistral/zdr"]]
     assert {r["model"] for r in env.fake.requests} == {"z-ai/glm-5.3"}
 
 
@@ -644,7 +644,7 @@ def test_admin_disable_seat_kill_switch_and_default_model(env):
     assert "nothing changed" in post(action="default_model", value="gpt").text
     post(action="default_model", value="glm-eu")
     env.client.post("/studio-api/chat", json=body(model=None))
-    assert env.fake.requests[-1]["provider"]["only"] == ["mistral/nvfp4/eu"]
+    assert env.fake.requests[-1]["provider"]["only"] == ["mistral/zdr"]
     assert env.client.get("/studio-api/health").json()["default_model"] == "glm-eu"
 
     post(action="budget", seat="ABCDEF", value="12")
