@@ -32,7 +32,8 @@ document.documentElement.dataset.theme = new URLSearchParams(location.search).ge
   html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); font: 24px/1.4 var(--sans); overflow: hidden; }
   a { color: var(--red); }
   .deck { position: fixed; inset: 0; display: grid; place-items: center; }
-  .stage { width: 1600px; height: 900px; position: relative; flex: none; transform: scale(var(--s, 1)); }
+  /* centred by position, not by the grid: a grid start-aligns a stage wider than the window (laptops, tablets), and the scale then cut its right edge */
+  .stage { width: 1600px; height: 900px; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(var(--s, 1)); }
   .slide { position: absolute; inset: 0; padding: 54px 72px 70px; display: none; flex-direction: column; gap: 18px; }
   .slide.on { display: flex; }
   .kicker { font: 15px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--red); }
@@ -145,11 +146,80 @@ document.documentElement.dataset.theme = new URLSearchParams(location.search).ge
   .ctl { position: fixed; right: 14px; bottom: 10px; display: flex; gap: 6px; align-items: center; font: 13px var(--mono); color: var(--faint); opacity: .35; transition: opacity .2s; }
   .ctl:hover, .ctl:focus-within { opacity: 1; }
   .ctl button { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--rule); border-radius: 5px; padding: 3px 9px; cursor: pointer; }
+  @media (pointer: coarse) { .ctl { opacity: .8; font-size: 16px; } .ctl button { padding: 8px 14px; } }   /* a finger, not a mouse */
+
+  /* phones and small windows (8.12.2026): no 1600 × 900 stage; the slides one under another, to scroll, each in its last step */
+  @media (max-width: 900px), (max-height: 540px) {
+    html, body { height: auto; overflow: visible; font-size: 17px; }
+    .deck { position: static; display: block; }
+    .stage { position: static; width: auto; height: auto; transform: none; }
+    .slide, .slide.on { display: flex; position: relative; inset: auto; padding: 28px 20px 32px; gap: 12px; border-bottom: 1px solid var(--rule); }
+    .kicker { font-size: 11px; line-height: 1.5; }
+    h1 { font-size: 30px; }
+    h1 em { border-bottom-width: 3px; }
+    .lead, .s1b .lead, .s3.step1 p.lead { font-size: 18px; margin-top: 0; }
+    .src { font-size: 13px; }
+    .team { font-size: 14px; }
+    .ctl { display: none; }
+    /* the day */
+    .day { margin-top: 6px; gap: 12px; }
+    .day li { grid-template-columns: 64px 1fr; gap: 12px; padding-top: 12px; }
+    .day .t { font-size: 20px; }
+    .day b { font-size: 19px; }
+    /* the problem, with the three ways shown */
+    .figs { gap: 12px; margin-top: 6px; }
+    .figs b { font-size: 34px; }
+    .figs span { font-size: 11px; letter-spacing: .03em; }
+    .s1b .ask { font-size: 22px; margin-top: 8px; }
+    .s1b .ask, .s1b .ways > div { visibility: visible; opacity: 1; }
+    .three { grid-template-columns: 1fr; gap: 12px; margin-top: 6px; }
+    .three div, .s1b .ways div { font-size: 16px; padding: 16px 18px; }
+    .three b, .s1b .ways b { font-size: 24px; }
+    /* six tools, one method: the mosaic as a list */
+    .s3 .one, .s3.step1 .one { display: none; } .s3 .two, .s3 p.lead .two { display: inline; }
+    .principles, .s3.step1 .principles { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 0; }
+    .principles div { font-size: 16px; }
+    .frame { overflow: visible; }
+    .mosaic { position: static; transform: none !important; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); grid-template-rows: none; gap: 18px; }
+    .s3 .tile + .tile, .s3 .tile .tags { opacity: 1; }
+    .tile .name { font-size: 16px; }
+    .tile .tags { font-size: 12px; }
+    /* Venice, today, the annex: one column */
+    .venice, .s6 .today, .found { grid-template-columns: 1fr; gap: 20px; }
+    .nums { gap: 16px; }
+    .nums b { font-size: 40px; }
+    .nums span { display: block; font-size: 11px; line-height: 1.4; margin-top: 4px; }
+    .apps { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); grid-template-rows: none; gap: 12px; }
+    .apps img { flex: none; aspect-ratio: 1440 / 859; }
+    .apps figcaption { font-size: 13px; }
+    .s6 .today img { height: auto; }
+    ul.points, ol.steps { font-size: 17px; gap: 10px; padding-left: 22px; }
+    .addr { font-size: 14px; padding: 8px 12px; overflow-wrap: anywhere; }
+    .help { font-size: 15px; }
+    /* the annex table: one card per task */
+    .found svg { width: min(100%, 320px); height: auto; }
+    .found svg text { font-size: 24px; }
+    .defs, .s2.step1 .defs { display: grid; font-size: 14px; }
+    .yours { display: block; font-size: 15px; }
+    .scale, .s2.step1 .scale { display: none; }
+    .tasks, .tasks tbody { display: block; }
+    .tasks thead { display: none; }
+    .tasks tr { display: grid; grid-template-columns: 30px 1fr; column-gap: 8px; padding: 10px 8px; border-bottom: 1px solid var(--rule); }
+    .tasks td, .tasks td.n, .tasks td.t, .tasks td.ai, .tasks td.ex { display: block; border: 0; padding: 0; width: auto; grid-column: 2; font-size: 15px; }
+    .tasks td.n { grid-column: 1; grid-row: 1 / span 4; font-size: 20px; }
+    .tasks td.t { font-size: 19px; }
+    .tasks td.ai, .tasks td.ex { font-size: 13px; }
+    .tasks .chip { display: inline-block; }
+    .tasks tr.uses, .tasks tr.build-row { background: var(--red-1); }
+    .tasks tr.build-row { box-shadow: inset 4px 0 0 var(--red); }
+    .tasks tr.build-row td { background: none; } .tasks tr.build-row td:first-child { box-shadow: none; }
+    .s2.step1 .tasks tbody tr:not(.uses):not(.build-row) { opacity: 1; }
+  }
 
   @media print {
     html, body { overflow: visible; height: auto; }
     .deck { position: static; display: block; }
-    .stage { transform: none; height: auto; }
+    .stage { position: static; transform: none; height: auto; }
     .slide { display: flex; position: relative; height: 900px; page-break-after: always; break-after: page; }
     .s3 .mosaic { transform: none !important; } .s3 .tile .tags, .s3 .tile + .tile { opacity: 1; }
     .ctl { display: none; }
@@ -334,6 +404,7 @@ document.documentElement.dataset.theme = new URLSearchParams(location.search).ge
   const stage = document.getElementById('stage'), mosaic = document.getElementById('mosaic');
   let i = 0, step = 0;
   const steps = (k) => Number(slides[k].dataset.steps || 0);
+  const flow = matchMedia('(max-width: 900px), (max-height: 540px)');   // the phone layout in the CSS: slides one under another
 
   function fit() { stage.style.setProperty('--s', Math.min(innerWidth / 1600, innerHeight / 900)); zoom(); }
   // slide 3, step 0: the first tool fills the frame; step 1: the whole mosaic (CSS animates between the two)
@@ -365,6 +436,7 @@ document.documentElement.dataset.theme = new URLSearchParams(location.search).ge
   const next = () => (step < steps(i) ? show(i, step + 1) : show(i + 1, 0));
   const prev = () => (step > 0 ? show(i, step - 1) : show(i - 1, steps(Math.max(0, i - 1))));
   document.addEventListener('keydown', (e) => {
+    if (flow.matches) return;   // the keys scroll the page
     if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); next(); }
     else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); prev(); }
     else if (e.key === 'Home') show(0, 0);
@@ -374,15 +446,27 @@ document.documentElement.dataset.theme = new URLSearchParams(location.search).ge
   });
   function theme() { const r = document.documentElement; r.dataset.theme = r.dataset.theme === 'dark' ? 'light' : 'dark'; }
   function full() { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); }
+  // a tablet in slide mode: swipe left for the next step, right for the previous one
+  let x0 = null;
+  document.addEventListener('touchstart', (e) => { x0 = flow.matches ? null : e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) (dx < 0 ? next : prev)();
+  }, { passive: true });
   document.getElementById('next').onclick = next;
   document.getElementById('prev').onclick = prev;
   document.getElementById('full').onclick = full;
   document.getElementById('dark').onclick = theme;
   window.addEventListener('resize', fit);
   const start = Number((location.hash.match(/^#(\d+)$/) || [])[1]) || 1;
+  // on a phone every slide is on the page, so the clip plays from the start and #n scrolls to slide n
+  function mode() { if (flow.matches) clip.play().catch(() => {}); else show(i, step); }
+  flow.addEventListener('change', mode);
   fit();
-  window.addEventListener('load', () => { show(start - 1, 0); fit(); });
+  window.addEventListener('load', () => { show(start - 1, 0); fit(); mode(); if (flow.matches && start > 1) slides[start - 1].scrollIntoView(); });
   show(start - 1, 0);
+  mode();
 })();
 </script>
 </body>

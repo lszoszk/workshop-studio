@@ -731,6 +731,31 @@ def test_the_introductions_slides_step_through_and_zoom_out(base_url, browser):
     ctx.close()
 
 
+def test_the_introduction_reads_on_a_phone_and_fits_a_laptop(base_url, browser):
+    """slides/geneva-intro.html (8.12.2026): on a phone the nine slides stand one under another, each in its last step,
+    with no sideways scroll and no slide controls; #n scrolls to slide n; on a laptop narrower than the slide (1280 px)
+    the scaled slide is centred, not cut on the right."""
+    ctx = browser.new_context(viewport={"width": 375, "height": 812})
+    page = ctx.new_page()
+    page.goto(base_url + "slides/geneva-intro.html#4")
+    page.wait_for_load_state("load")
+    assert page.evaluate("() => [...document.querySelectorAll('.slide')].filter((s) => getComputedStyle(s).display !== 'none').length") == 9
+    assert page.evaluate("() => document.documentElement.scrollWidth") == 375
+    assert page.is_visible(".s1b .ask") and page.is_visible(".s1b .ways .pick") and page.is_visible(".s2 .yours")
+    assert "knowing the material" in page.inner_text(".s3 p.lead") and page.is_hidden(".ctl")
+    assert abs(page.evaluate("() => document.querySelector('.s5').getBoundingClientRect().top")) < 2   # #4: Venice
+    page.keyboard.press("ArrowRight")                                   # the keys scroll; they do not turn slides
+    assert page.evaluate("() => location.hash") == "#4"
+    ctx.close()
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800})
+    page = ctx.new_page()
+    page.goto(base_url + "slides/geneva-intro.html#3")
+    page.wait_for_selector(".slide.s3.on")
+    box = page.evaluate("() => { const r = document.getElementById('stage').getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom].map(Math.round); }")
+    assert box == [0, 1280, 40, 760], box
+    ctx.close()
+
+
 def test_genevas_slides_are_in_about_and_the_cheatsheet_is_gone(base_url, browser):
     """Geneva's About has the introduction's slides (3.12.2026). Jennifer Scurrell's cheat sheet left the studio on
     6.12.2026: no Cheatsheet in the footer and no data/cheatsheet files. The other courses have no slides link."""
