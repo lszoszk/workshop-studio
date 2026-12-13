@@ -1,0 +1,40 @@
+{
+  "extends": "demo",
+  "sessions": [
+    "G1"
+  ],
+  "promptKey": "ihrl2",
+  "storeId": "ihrl",
+  "roomId": "ihrl2",
+  "via": null,
+  "tour": false,
+  "progress": false,
+  "files": [
+    "gc",
+    "gc_refs"
+  ],
+  "event": "Międzynarodowa ochrona praw człowieka w świecie cyfrowym · Adam Mickiewicz University · 14 December 2026",
+  "workshop": "University class",
+  "kit": {
+    "steps": [
+      [
+        "7 December",
+        "g1-verbatim",
+        true
+      ],
+      [
+        "14 December",
+        "n2-network",
+        true
+      ]
+    ],
+    "data": [
+      "gc",
+      "gc_refs"
+    ]
+  },
+  "checkpoint": {
+    "prompt": "g1-verbatim",
+    "label": "7 December"
+  }
+}

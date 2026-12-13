@@ -1248,6 +1248,10 @@
   "drafts": {
    "file": "drafts.json",
    "count": 3
+  },
+  "gc_refs": {
+   "file": "gc_refs.json",
+   "count": 10477
   }
  }
 }

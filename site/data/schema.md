@@ -263,6 +263,51 @@ Fields:
 - `record_url` (str): e.g. "https://searchlibrary.ohchr.org/record/35639"
 - `votes` (object): e.g. {}
 
+## `WORKSHOP_DATA.gc_refs`: references to General Comments, as the treaty bodies wrote them
+
+`{title, source, built, count, records: [...], comments: [...], paragraphs: [...]}`. Three lists in one file:
+
+- `records` (10,477): one record = one reference to a general comment or general recommendation, found by a parser in a decision on an individual communication or in another general comment. It says what the citing document wrote, not whether it is right.
+- `comments` (197): the catalogue. One entry = one general comment or general recommendation of the ten treaty bodies.
+- `paragraphs` (8,015): the text of every numbered paragraph of every comment in the catalogue.
+
+A comment is identified by the pair body + number (`CCPR` + 34): numbers repeat across bodies. Join `records` to `comments` on `cited_body` = `body` and `cited_number` = `number`; to `paragraphs` on the same pair plus `paragraph`. Build lookup maps once (for example a Map keyed `"CCPR|34"` and `"CCPR|34|25"`), never search the lists inside a loop over 10,477 records.
+
+Fields of `records`:
+- `id` (str): e.g. "r03228"
+- `citing_document` (str): UN symbol of the document that makes the reference, e.g. "CCPR/C/116/D/2324/2013"
+- `citing_title` (str): e.g. "Amanda Jane Mellet v. Ireland", or a general comment's short title
+- `citing_body` (str): the treaty body that issued the citing document, e.g. "CCPR"
+- `citing_type` (str): "decision" (on an individual communication) or "general comment"
+- `citing_year` (int): year of the citing document
+- `communication_year` (int or null): for a decision, the year in the communication's number (when it was registered)
+- `citing_paragraph` (str or null): paragraph of the citing document, e.g. "7.11"; individual opinions look like "OP1-5"
+- `section` (str or null): heading the paragraph stands under, e.g. "Consideration of the merits"
+- `voice` (str): who speaks: "committee", "parties" (the author or the State), "individual opinion", "unknown"
+- `where` (str): "text" or "footnote"; `footnote` (int or null) is its number
+- `doc_url` (str): the official document on docs.un.org
+- `cited_body` (str), `cited_number` (int): the comment referred to, e.g. "CCPR", 34
+- `cited_year` (int or null): the year written in brackets after the number, if any, e.g. "No. 34 (2011)"
+- `cited_paragraphs` (list of int): the paragraphs pointed to ("para. 25", "paras. 9-10"); empty when the reference names no paragraph (4,500 records)
+- `quote` (str or null): words in quotation marks tied to the reference (only 256 records have one)
+- `context` (str): the sentence around the reference, as written, cut to some 200 characters: the subject the citing document gives the comment ("general comment No. 34 (2011) on the freedoms of opinion and expression") is read from here
+
+Fields of `comments`:
+- `body` (str), `number` (int)
+- `title` (str): as the database names it, the number first: "General Comment No. 37 (2020) on the right of peaceful assembly (article 21)". Titles are uneven: some are full official titles, some short labels
+- `years` (list of int): year(s) of adoption (a revised comment has two)
+- `symbol` (str), `doc_url` (str)
+- `paragraphs` (int): how many numbered paragraphs the comment has
+- `articles` (list of int): the treaty articles the comment is on
+- `joint` (bool): adopted jointly by two bodies (listed once under each)
+- `replaced_by` (object or null): `{body, number, year}` of the comment that replaced this one
+
+Fields of `paragraphs`: `body` (str), `number` (int), `paragraph` (int), `text` (str). `text` may carry footnote marks written `[[fn:n]]`.
+
+Comparing a `quote` with a paragraph's `text`: both come from different editions of UN documents. Before comparing, lower-case both, turn curly quotes and apostrophes into straight ones, remove `[[fn:n]]` marks and collapse whitespace. A quote may skip words with "…", "..." or "[...]": split it there and look for each piece (ignore pieces shorter than 25 characters).
+
+The references were extracted by a parser, so a strange record may be the parser's mistake, the database's, or the UN document's. An app that lists suspect references must show, for each, `citing_document`, `citing_paragraph` (and `footnote`), `context`, the `doc_url` as a link, and why it was listed, so that a person can open the official document and decide.
+
 ## Rules for every app
 
 - Always show where a number comes from: n of records, the filter applied, and a link

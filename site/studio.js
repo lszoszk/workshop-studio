@@ -227,6 +227,7 @@
     $('courseLink').hidden = !CFG.courseLink;
     if (CFG.gallery) document.querySelector('a.top-link[href="gallery/"]').href = 'gallery/?course=' + CFG.gallery;
     $('event').textContent = CFG.event;
+    if (CFG.checkpoint) { $('checkpointBtn').hidden = false; if (CFG.checkpoint.label) $('checkpointBtn').querySelector('b').textContent = `Load the app from ${CFG.checkpoint.label}`; }   // course.json "checkpoint"
     $('brand').title = CFG.event;
     if (CFG.feedbackHint) $('feedbackText').placeholder = CFG.feedbackHint;
     $('lookBtn').closest('.menu').hidden = !CFG.look;
@@ -1188,11 +1189,19 @@
       (m.zdr === false ? 'no zero-data-retention agreement with this host (the host note says what it keeps).' : 'zero data retention: the host may not keep what is sent.');
   }
 
+  // a request that talks first ("talk_first" in prompts.json): the answers in words that follow it, and the app built at
+  // the end of that conversation, still belong to it, so its "Next step" comes after the build (ihrl2, 13.12.2026)
+  const talkFirst = (id) => !!(S.prompts.find((q) => q.id === id) || {}).talk_first;
+  function talkingAbout() {
+    const t = S.talk[S.talk.length - 1];
+    return t && t.after === S.current && t.promptId && talkFirst(t.promptId) ? t.promptId : null;
+  }
+
   async function build(userText, files = [], opts = {}) {
     if (S.busy || !userText.trim()) return;
     const model = opts.model || S.model;   // a message with a picture may go to another model than the menu's
     const parent = S.freshNext ? null : currentVersion();
-    const promptId = S.pendingPromptId;
+    const promptId = S.pendingPromptId || talkingAbout();
     const plan = S.planning && S.planning.building ? S.planning : null;
     const planned = plan && freeBrief(plan.p) ? plan.history[plan.history.length - 1] : null;   // the version a free brief is built from
     S.freshNext = false;
@@ -1295,7 +1304,7 @@
           return;
         }
         // a workshop app that came back as one sentence: the model stopped before the code (Mistral, now and then)
-        if (promptId && text.trim().length < 600) {
+        if (promptId && text.trim().length < 600 && !talkFirst(promptId)) {
           track('build_fail', { prompt: promptId, model: base.model, code: 'no_code' });
           view.fail('', 'The model stopped before writing the code; it happens now and then. Your request is back in the box: send it again.');
           giveBack();
@@ -2300,9 +2309,18 @@
     { id: 'language', label: 'Another language', ask: 'someone working in another language: a French or Spanish speaker reading English results, and what helps them find and check a passage' },
     { id: 'judge', label: 'A sceptical judge', ask: 'a sceptical judge: could a quotation, shown without its context, mislead a reader' },
     { id: 'footnotes', label: 'The footnotes', ask: "the footnotes: many paragraphs cite notes, marked [[fn:n]] in the text; show each note's number and its exact text from the file, under the paragraph" },
+    // ihrl2 (13.12.2026): the network a model draws first is a small tangle; one of the three ideas is always to redraw it
+    { id: 'network', label: 'A reader of the network', ask: 'a reader of the network picture: the default layout is a small tangle that nobody can read. Redraw it as a circle with one labelled arc per committee, its comments in order from oldest to newest, clockwise; links as soft curves through the centre, faint until a comment is clicked, then lit in the committee\'s colour; red arrows to missing paragraphs always visible; labels for the most cited comments; the picture large enough to fill the page' },
   ];
   function pickLenses() {
-    const all = LENSES.filter((l) => l.id !== 'footnotes' || (courseData() || []).includes('gc'));   // only where the file has them
+    const hasNet = chainOf(currentVersion()).some((x) => x.promptId === 'n2-network');   // an app with the Network tab (ihrl2)
+    const all = LENSES.filter((l) => (l.id !== 'footnotes' || (courseData() || []).includes('gc')) && (l.id !== 'network' || hasNet));   // only where the file has them
+    if (hasNet && !S.lastLenses.includes('network')) {   // the redraw comes first, once; the next three are drawn as usual
+      const rest = all.filter((l) => l.id !== 'network');
+      for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+      S.lastLenses = ['network', ...rest.slice(0, 2).map((l) => l.id)];
+      return S.lastLenses.slice();
+    }
     let pool = all.filter((l) => !S.lastLenses.includes(l.id));
     if (pool.length < 3) pool = all.slice();
     for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
@@ -3468,8 +3486,10 @@
       '<p>One record per paragraph: the document symbol, the paragraph number, the committee, the year and the text, word for word. ' +
       'Look at a few records before you say what to build from them.</p>' +
       '<div class="row"><button type="button" class="primary" id="dataLook">Look inside the file</button>' +
-      '<button type="button" class="ghost" id="dataNext">Write your prompt</button></div>';
+      '<button type="button" class="ghost" id="dataNext">Write your prompt</button>' +
+      (CFG.checkpoint ? `<button type="button" class="ghost" id="dataCheckpoint">Load the app from ${esc(CFG.checkpoint.label || 'last class')}</button>` : '') + '</div>';
     $('log').append(el);
+    if (CFG.checkpoint) el.querySelector('#dataCheckpoint').onclick = () => $('checkpointBtn').click();   // the same as in Save & share
     lookFacts(p.dataset).then((f) => {
       if (f.count) el.querySelector('.dc-facts').innerHTML = `<b>${esc(f.count)} paragraphs</b> from ${esc(f.documents)} documents of ${esc(f.committees)} committees, ${esc(f.years)}.`;
     }, () => { el.querySelector('.dc-facts').textContent = ''; });
@@ -4032,6 +4052,7 @@
     if (key === 'uhri') return `${fmt(S.countryCount)} records · opens in Excel`;
     if (key === 'gc') return `${fmt(d.count)} paragraphs · opens in Excel`;
     if (key === 'hrc') return `${fmt(d.count)} recorded votes · opens in Excel`;
+    if (key === 'gc_refs') return `${fmt(d.count)} references · opens in Excel`;
     if (key === 'pdf_ten') return `${fmt(d.count)} documents · their PDFs open on the UN's site`;
     if (S.own[key]) {
       const s = S.own[key].shape;
@@ -5143,6 +5164,33 @@
   $('downloadBtn').onclick = () => { closeMenu(); download(); };
   $('wallBtn').onclick = () => { closeMenu(); sendToWall(); };
   $('kitMenuBtn').onclick = (e) => { downloadKit(e.currentTarget.querySelector('b')).then(closeMenu); };
+  // the app of the previous class (course.json "checkpoint": {"prompt", "label"}), as it was recorded beforehand, for whoever
+  // comes without it (another laptop, a cleared browser): a new version, the chain goes on from it (ihrl2, 13.12.2026)
+  {
+    $('checkpointBtn').onclick = async () => {
+      closeMenu();
+      const cp = CFG.checkpoint;
+      if (!cp || S.busy || !S.ready) return;
+      const p = S.prompts.find((q) => q.id === cp.prompt);
+      let html = '', by = '';
+      for (const rec of [S.config.replay, S.config.replay && S.config.replay.fallback]) {
+        if (!rec || html) continue;
+        html = extractHtml(await getText(rec.dir + cp.prompt + '.md').catch(() => '')) || '';
+        by = (S.config.models[rec.model] || {}).label || rec.model;
+      }
+      if (!p || !html) { note('The app from last class could not be loaded here.'); return; }
+      track('checkpoint', { prompt: cp.prompt });
+      const v = { n: S.versions.length + 1, parent: null, user: `The app from ${cp.label || 'last class'}: ${p.title}`, files: p.dataset ? [p.dataset] : [], sent: promptText(p),
+        model: S.model, label: `${by} · recorded beforehand`, seconds: null, cost: null, recorded: true, promptId: cp.prompt, created: Date.now(),
+        html, reply: '```html\n' + html + '\n```', fix: false,
+        summary: `${p.title}, as ${by} built it before the class. Go on from here: pick the next step below.` };
+      S.versions.push(v);
+      S.current = v.n;
+      save();
+      renderAll();
+      await showVersion(v);
+    };
+  }
   $('newConvBtn').onclick = () => { closeMenu(); takeFurther(); $('aboutMore').open = true; $('startOverBtn').click(); };   // About, at its first of two steps
   $('drawerClose').onclick = () => { $('drawer').hidden = true; };
   $('roomBtn').onclick = () => Room.open();

@@ -254,7 +254,8 @@
      "query": "\"best interests\" child",
      "expect": "best interests"
     }
-   }
+   },
+   "ihrl2": "G1"
   },
   {
    "id": "s8-1b-gc-quote-check",
@@ -912,6 +913,65 @@
      "restric"
     ]
    }
+  },
+  {
+   "id": "n1-ner",
+   "bakeoff": false,
+   "live_only": true,
+   "dataset": "gc",
+   "builds_on": "g1-verbatim",
+   "talk_first": true,
+   "title": "1 · Find the references (NER)",
+   "blurb": "Work out with the model how to recognise a reference to another General Comment, then add a References tab",
+   "prompt": "Many paragraphs of the attached General Comments refer to other General Comments: in the text or in a footnote, as \"general comment No. 31\", \"CCPR/C/GC/36\", \"ibid., para. 12\" and in other ways. I want our app to find these references, so that we can then draw how the comments cite each other.\n\nHere are paragraphs I found with our Find tab, each referring to another comment in a different way:\n[paste three or four paragraphs here, with their symbol and number]\n\nDo not write any code yet. First think it through with me: what shapes can a reference take, and what do we need from each (which committee, which number, which paragraphs)? Ask me one question at a time.\n\nWhen we agree, write a short plan for a new tab \"References\"; keep the other tabs as they are. For every paragraph it should list the references it makes, with the words they were found in, and show how many it found. Wait for my OK before you build it. Use only the attached file, not your memory.",
+   "lesson": "A machine finds a name only in the shapes you taught it. Which shapes did your rule miss, and how would you know?"
+  },
+  {
+   "id": "n2-network",
+   "ihrl2": "G1",
+   "bakeoff": false,
+   "live_only": true,
+   "dataset": "gc_refs",
+   "builds_on": "g1-verbatim",
+   "title": "1 · Draw the network of General Comments",
+   "blurb": "From a ready list of references: which comments do the committees lean on, and do they cite each other?",
+   "prompt": "QUESTION\nWhich General Comments do the committees lean on most, and do the committees cite each other's comments?\n\nThe attached file holds 10,477 references to general comments that a program found in the treaty bodies' documents: it read every paragraph and footnote and recognised \"general comment No. 31\", \"CCPR/C/GC/36\", \"ibid., para. 12\" and the like. With them: a catalogue of the comments (how many paragraphs each has, and which were replaced by a later one) and the text of their paragraphs. For now, use only the references made by one general comment to another (citing_type \"general comment\").\n\nADD TO OUR APP\nA new tab \"Network\"; keep the other tabs as they are.\n- Each general comment is a node, coloured by committee and sized by how often it is cited. An arrow runs from A to B when A refers to B, thicker when it does so more often.\n- Draw it on a canvas with a simple force layout; I can drag, zoom and click a node.\n- Clicking a node shows its title, who cites it and whom it cites, with the paragraphs.\n- Beside it: the ten most cited comments, and a small table of how many references go from each committee to each other committee.\n- Draw in red every arrow to a paragraph that the cited comment does not have (a number higher than its paragraphs in the catalogue), and list those references below the network, with a link to the citing document.\n\nLIMITS\nUse only the attached file. Nothing leaves the browser.",
+   "lesson": "Being cited often is authority, not truth. A red arrow points to a place that does not exist."
+  },
+  {
+   "id": "n3-decisions",
+   "ihrl2": "G1",
+   "bakeoff": false,
+   "live_only": true,
+   "dataset": "gc_refs",
+   "builds_on": "n2-network",
+   "title": "2 · The jump: add the decisions on individual complaints",
+   "blurb": "Add 8,807 references from the committees' decisions and look at the full citation network",
+   "prompt": "QUESTION\nThe committees cite general comments far more often in their decisions on individual complaints than in other general comments. What does our network look like with the decisions in it?\n\nThe file we already use also holds the references found in the committees' decisions (citing_type \"decision\"): 8,807 of them.\n\nCHANGE OUR APP\nIn the Network tab add a switch: \"General Comments only\" or \"With decisions\". With decisions:\n- the nodes stay the general comments (the decisions are too many to draw); a node's size counts every reference to it, decisions included;\n- clicking a node lists the decisions that cite it: title, committee, year, paragraph and a link to the document;\n- a filter by committee and by year;\n- the red arrows and their list below the network cover the decisions too.\n\nLIMITS\nUse only the attached file. Keep everything else as it is. Nothing leaves the browser.",
+   "lesson": "The same comments, two pictures: in decisions the committees apply the comments to real cases. A red arrow is a question, not an answer: open the document before you call it an error."
+  },
+  {
+   "id": "n4-suspects",
+   "bakeoff": false,
+   "live_only": true,
+   "dataset": "gc_refs",
+   "builds_on": "n3-decisions",
+   "title": "3 · Arrows to nowhere",
+   "blurb": "Find the references in the UN's own documents that lead to a paragraph that does not exist",
+   "prompt": "QUESTION\nIn the full network, which arrows lead to a paragraph that does not exist?\n\nOUR RULE\nAn arrow is suspect when [write your rule here, in one sentence, before you send].\n\nADD TO OUR APP\nA new tab \"Suspects\"; keep everything else as it is. Apply our rule to every reference in the attached file. Show how many references were checked and how many are suspect, by reason. For each suspect show the citing document and its title, the paragraph (and footnote), the words around the reference, why it was listed, and a link to the official document. In the network, draw the suspect arrows in red. Add a button that copies the suspects as CSV with exactly these columns: module (always 1), citing_document, citing_paragraph, footnote, cited_body, cited_number, cited_paragraphs, reason, doc_url, verdict (leave verdict empty: we fill it in after reading the document).\n\nLIMITS\nUse only the attached file. Do not decide for us whether a suspect is a real error: list it and say why it was listed. Nothing leaves the browser.",
+   "lesson": "The network narrows ten thousand references to a few a lawyer can read. Which of your suspects were real errors, and which were the program's?"
+  },
+  {
+   "id": "k2-quotes",
+   "ihrl2": "G1",
+   "dataset": "gc_refs",
+   "builds_on": "n3-decisions",
+   "bakeoff": false,
+   "live_only": true,
+   "title": "3 · Are the quotes faithful?",
+   "blurb": "Compare the quoted words with the paragraph cited: the check a network cannot do",
+   "prompt": "QUESTION\nSome references quote the general comment in quotation marks (the field quote). Do the quoted words stand in the paragraph the reference points to?\n\nOUR RULE\nA quote is suspect when [write your rule here, in one sentence, before you send].\n\nADD TO OUR APP\nA new tab \"Quotes\"; keep everything else as it is. Apply our rule to every reference that has a quote and lists paragraphs. For each suspect show the quote, the text of the paragraph cited, and the result of a search for the quoted words in every paragraph of every general comment in the file: where they do stand, if anywhere. Show how many quotes were checked and how many are suspect. List first the suspects whose words were found in another paragraph or another comment, and say how many those are.\n\nLIMITS\nUse only the attached file. Do not decide for us whether a suspect is a real error: list it and say why it was listed. Nothing leaves the browser.",
+   "lesson": "Most suspects are paraphrases or quotes from another source. The few whose words stand elsewhere are the finds: the machine narrows 240 quotes to a handful a lawyer can read."
   }
  ]
 }

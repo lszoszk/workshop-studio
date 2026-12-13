@@ -958,5 +958,126 @@
     }
    ]
   }
+ ],
+ "gc_refs": [
+  {
+   "records": [
+    {
+     "id": "r03228",
+     "citing_document": "CCPR/C/116/D/2324/2013",
+     "citing_title": "Amanda Jane Mellet v. Ireland",
+     "citing_body": "CCPR",
+     "citing_type": "decision",
+     "citing_year": 2016,
+     "communication_year": 2013,
+     "citing_paragraph": "5.11",
+     "section": "Claims under article 19",
+     "voice": "parties",
+     "where": "footnote",
+     "footnote": 11,
+     "doc_url": "https://docs.un.org/en/CCPR/C/116/D/2324/2013",
+     "cited_body": "CCPR",
+     "cited_number": 34,
+     "cited_year": 2011,
+     "cited_paragraphs": [
+      25
+     ],
+     "quote": "formulated with sufficient precision to enable an individual to regulate his or her conduct accordingly",
+     "context": "See the Committee’s general comment No. 34 (2011) on the freedoms of opinion and expression, para. 25."
+    },
+    {
+     "id": "r08819",
+     "citing_document": "CAT/C/GC/4",
+     "citing_title": "GC4: implementation of Art. 3 in the context of Art. 22 [REVISED]",
+     "citing_body": "CAT",
+     "citing_type": "general comment",
+     "citing_year": 2017,
+     "communication_year": null,
+     "citing_paragraph": "10",
+     "section": "II. General principles",
+     "voice": "committee",
+     "where": "footnote",
+     "footnote": 4,
+     "doc_url": "https://docs.un.org/en/CAT/C/GC/4",
+     "cited_body": "CAT",
+     "cited_number": 2,
+     "cited_year": 2007,
+     "cited_paragraphs": [
+      16
+     ],
+     "quote": null,
+     "context": "See also general comment No. 2 (2007), para. 16."
+    },
+    {
+     "id": "r00005",
+     "citing_document": "CAT/C/30/D/192/2001",
+     "citing_title": "H.B.H. et al. v. Switzerland",
+     "citing_body": "CAT",
+     "citing_type": "decision",
+     "citing_year": 2003,
+     "communication_year": 2001,
+     "citing_paragraph": "6.4",
+     "section": "Issues and proceedings before the Committee",
+     "voice": "committee",
+     "where": "text",
+     "footnote": null,
+     "doc_url": "https://docs.un.org/en/CAT/C/30/D/192/2001",
+     "cited_body": "CAT",
+     "cited_number": 1,
+     "cited_year": null,
+     "cited_paragraphs": [],
+     "quote": null,
+     "context": "The Committee recalls its General Comment No. 1 on the implementation of article 3, which reads: “Bearing in mind that the State party and the Committee are obliged to assess whether there are substantial grounds for believing that the author woul"
+    }
+   ],
+   "comments": [
+    {
+     "body": "CAT",
+     "number": 1,
+     "years": [
+      1997
+     ],
+     "title": "General Comment No. 01: Implementation of article 3 of the Convention in the context of article 22",
+     "symbol": "A/53/44",
+     "doc_url": "https://docs.un.org/en/A/53/44",
+     "paragraphs": 9,
+     "articles": [
+      1,
+      3,
+      22
+     ],
+     "joint": false,
+     "replaced_by": {
+      "body": "CAT",
+      "number": 4,
+      "year": 2017
+     }
+    },
+    {
+     "body": "CCPR",
+     "number": 34,
+     "years": [
+      2011
+     ],
+     "title": "General Comment No. 34: Article 19: Freedoms of opinion and expression",
+     "symbol": "CCPR/C/GC/34",
+     "doc_url": "https://docs.un.org/en/CCPR/C/GC/34",
+     "paragraphs": 52,
+     "articles": [
+      19
+     ],
+     "joint": false,
+     "replaced_by": null
+    }
+   ],
+   "paragraphs": [
+    {
+     "body": "CCPR",
+     "number": 34,
+     "paragraph": 25,
+     "text": "25. For the purposes of paragraph 3, a norm, to be characterized as a “law”, must be formulated with sufficient precision to enable an individual to regulate his or her conduct accordingly[[fn:53]] and it must be made accessible to the public. A law may not confer unfettered discretion for the restriction of freedom of expression on those charged with its execution.[[fn:54]] Laws must provide sufficient guidance to those charged with their execution to enable them to ascertain what sorts of expression are properly restricted and what sorts are not."
+    }
+   ]
+  }
  ]
 }
